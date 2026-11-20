@@ -48,17 +48,23 @@ data — never in URLs, logs, `localStorage` or analytics; they live only in the
 
 ### Delivery areas and fees
 
-`GET {api}/uniqueLogisticState` → `POST {api}/uniqueLogisticStateArea` `{state_id}` →
-`POST {api}/stateAreaLogistic` `{state_id, area}` (logistics). The fee is `logistic_destinations.cost`
-keyed by an **`area_id`** — checkout sends `area_id` (never free text) to `/payments/initiate`.
+Chained **state → area → logistic**. `GET {api}/uniqueLogisticState` → `{message, states:[{id,name}]}`;
+`POST {api}/uniqueLogisticStateArea` `{state_id}` → `{message, areas:[string]}`;
+`POST {api}/stateAreaLogistic` `{state_id, area}` → `{message, logistics:[{…, area_id, area, cost,
+extra_pickup_increment}]}`. **`area_id` comes from that `logistics[].area_id` field** (a
+`logistic_destinations.id`), never free text; a state missing from `uniqueLogisticState` has no
+delivery. Fees (server-computed): base = `cost`; extra pickup = `(vendor_locations − 1) ×
+extra_pickup_increment`; extra weight = `floor(weight_kg − 20) × extra_weight_fee_per_kg` (0 if ≤ 20).
 
-### Payment initiate
+### Payment initiate & preflight
 
-`POST {api}/payments/initiate` (auth) — `{callback_url, cart_ids[] | products[] (product_id, units,
-area_id), coupon_code, delivery_address, area_id, phone_number, city, state}` → Paystack
-`authorization_url` + `reference`. Preflight `POST {api}/getPayment` `{products[], coupon_code}` →
-`products_total, logistic_base_fee, extra_pickup_fee, extra_weight_fee, discount, final_total`.
-`POST {api}/storeTransaction` does **not** exist — never call it; orders are created inside verify.
+`POST {api}/payments/initiate` (auth) → Paystack `authorization_url` + `reference`. Preflight
+`POST {api}/getPayment` (auth) takes **only** `{products:[{product_id, units, area_id}], coupon_code}`
+— `products[].area_id` is required, and it needs **no** delivery address, state or city. It returns
+server-computed totals only (`product_total, total_weight_in_kg, logistic_base_fee, extra_pickup_fee,
+extra_weight_fee, logistic_charge, initial_total, discount, final_total, coupon_message, summary`);
+the client never computes a total, and Pay stays disabled in Slice B. `/storeTransaction` does not
+exist — never call it; orders are created inside verify.
 
 ## Payment flow & recovery
 
@@ -81,46 +87,41 @@ killed — next launch re-verifies). Verify is idempotent; free products are not
 
 Quantity clamps to stock; `status !== "approved"` or `units === 0` renders unavailable/out-of-stock
 and is excluded from checkout ids; remove (confirm); empty cart shows `EmptyState` with a Home link;
-guests get `requireAuth`; offline keeps the cached list with a banner; a server `final_total`
-differing from the listed price surfaces as a line note.
+guests get `requireAuth`; offline keeps the cached list with a banner.
 
-**Duplicates:** adding the same product, size and colour (with `isCustom === "0"`) updates the
-existing line to `existing units + new units`, clamped to stock, through `updateCart`; the clamp
-counts the SUM of units across all lines of that product. Pre-existing duplicate lines show as
-returned.
+**Duplicates:** re-adding the same product/size/colour (`isCustom === "0"`) merges into the existing
+line (`existing + new`, clamped to stock through `updateCart`), counting the SUM of units across all
+lines of that product.
 
-**Old-app items** (detected by `isCustom` truthy `"1"` or `product.isMakeup` truthy — never the
-measurement fields) show "Not available in this version" and are visibly excluded from checkout. A
-line whose `product.price` is 0 shows "Free item: claim it from its page" with a link to
+**Old-app items** (`isCustom` truthy `"1"` or `product.isMakeup` truthy) show "Not available in this
+version" and are excluded; a `price === 0` line shows "Free item: claim it from its page" linking to
 `/product/[id]`, excluded from checkout.
 
 ## Makeup & freebies (never in the cart)
 
 Makeup (`product.isMakeup` truthy — **not** the category name; physical beauty products like
 lipstick have `isMakeup` 0 and are normal) is never added to the cart; `addToCart` refuses it too.
-Product detail shows no Add-to-cart bar; coverage + availability stay read-only with "Booking isn't
-available in the app yet". A freebie (`price === 0`) is never added: its button is "Get for free" →
+Product detail shows no Add-to-cart bar; coverage/availability read-only. A freebie (`price === 0`) is never added: "Get for free" →
 `/checkout?mode=buyNow&product=<id>&size=<size_id>&color=<color_id>&units=1` (ids only, never prices
 or totals). Quantity fixed at 1; size/colour required when options exist; guests use `requireAuth`
-with `redirectTo`. Slice B validates the buy-now intent; Slice C sends `products[]` to `/getPayment`
-and `/payments/initiate` (**UNVERIFIED**: confirm initiate accepts `products[]` without a cart).
+with `redirectTo`. Slice B validates the buy-now intent; Slice C sends `products[]` to
+`/payments/initiate` (initiate accepts both `products[]` and `cart_ids[]` — verified in the controller).
 
 ## Capability flags & Top bar
 
 `cartEnabled` (false → flipped on by the Add-to-cart slice) hides Add to cart and gates `/cart`;
-`customSizeEnabled` (false) hides custom-size entry; makeup booking stays off. Until `cartEnabled`
-flips, `/cart`, `/checkout` and `/payment` render a `ComingSoon` shell. Data cost: one cart read, one
-preflight, three logistics calls, one initiate, one verify — no per-item product fetches. The TopBar
-cart badge is the sum of units of available lines from `['cart']` when signed in and `cartEnabled`,
-hidden at 0.
+`customSizeEnabled` (false) hides custom-size entry; makeup booking stays off. Data cost: one cart
+read, one preflight, three logistics calls, one initiate, one verify — no per-item fetches. The
+TopBar cart badge is the sum of units of available lines from `['cart']` when signed in and
+`cartEnabled`, hidden at 0.
 
 ## States & accessibility
 
-Loading skeletons; empty cart; error + Retry; offline (cached cart/banner); not-approved /
-out-of-stock item; price-changed note; no addresses → prompt; payment
-`initiating/pending/verifying/success/failed/cancelled/timeout/unknown`; invalid coupon. One `h1` per
-screen; steppers/remove labelled; pickers labelled selects; payment status via
-`accessibilityLiveRegion` (web); ≥44px targets; two-tone focus; 200% text; color never the only cue.
+Loading skeletons; empty cart; error + Retry; offline (cached cart/banner); not-approved / out-of-stock
+item; price-changed note; no addresses → prompt; payment `initiating/pending/verifying/success/failed/
+cancelled/timeout/unknown`; invalid coupon. One `h1` per screen; steppers/remove and pickers labelled;
+payment status via `accessibilityLiveRegion`; ≥44px targets; two-tone focus; 200% text; color never
+the only cue.
 
 ## Test cases (weighted toward payment safety)
 
@@ -145,5 +146,4 @@ screen; steppers/remove labelled; pickers labelled selects; payment status via
 
 ## Questions (answered)
 
-- Zero-amount (free) orders settled by a staging experiment; web reference storage is `localStorage`
-  reference list only. Unauthenticated verify, picker folding, stock-between-preflight-and-verify are logged in `backlog.md`.
+- Zero-amount (free) orders settled by a staging experiment; web reference storage is `localStorage` reference list only. Unauthenticated verify, picker folding, stock-between-preflight-and-verify are logged in `backlog.md`.

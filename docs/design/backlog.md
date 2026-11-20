@@ -96,6 +96,12 @@ store.balance − unsettledAmount`). See `docs/backend-findings.md` (Backlog che
 - **Map pin** — drop a pin / pick a location instead of typing the address.
 - **Address autocomplete** — place search to fill the address fields.
 - **Server-side address limit** — cap the number of addresses a user can store (client must not be the guard).
+- **Fold the delivery pickers into one payload** — a single endpoint returning state/area/logistic so
+  checkout makes one call instead of the three-call chain.
+- **Cache the delivery lists** — cache states (24h) and areas/logistics per parent with long stale
+  times and a manual refresh; today they are read fresh per session.
+- **Unsupported-state waitlist** — when a chosen address' state has no delivery, offer a waitlist /
+  notify-me instead of a dead end.
 
 ## Typography
 
