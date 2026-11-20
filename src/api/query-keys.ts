@@ -1,3 +1,5 @@
+import type { PaymentProductInput } from '@/api/endpoints/payment-quote';
+
 /** Query-key factory — one place for all TanStack Query keys. */
 export const queryKeys = {
   currentUser: ['currentUser'] as const,
@@ -7,4 +9,10 @@ export const queryKeys = {
   product: (id: string | number) => ['product', id] as const,
   cart: ['cart'] as const,
   states: ['states'] as const,
+  logisticStates: ['logisticStates'] as const,
+  areas: (stateId: string | number) => ['areas', stateId] as const,
+  logistics: (stateId: string | number, area: string) =>
+    ['logistics', stateId, area] as const,
+  paymentQuote: (products: PaymentProductInput[]) =>
+    ['paymentQuote', products] as const,
 };

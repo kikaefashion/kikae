@@ -250,6 +250,56 @@ const CartEnvelopeSchema = z.object({
   data: z.array(CartLineSchema),
 });
 
+const LogisticStateSchema = z.object({
+  id: z.union([z.number().int(), z.string()]),
+  name: z.string(),
+});
+
+const LogisticStatesEnvelopeSchema = z.object({
+  message: z.string(),
+  states: z.array(LogisticStateSchema),
+});
+
+const AreasEnvelopeSchema = z.object({
+  message: z.string(),
+  areas: z.array(z.string()),
+});
+
+const LogisticOptionSchema = z.object({
+  logistic_id: z.union([z.number().int(), z.string()]),
+  logistic_name: z.string(),
+  state_id: z.union([z.number().int(), z.string()]),
+  state_name: z.string(),
+  area_id: z.union([z.number().int(), z.string()]),
+  area: z.string(),
+  cost: z.number(),
+  extra_pickup_increment: z.number(),
+});
+
+const LogisticsEnvelopeSchema = z.object({
+  message: z.string(),
+  logistics: z.array(LogisticOptionSchema),
+});
+
+const PaymentQuoteSchema = z.object({
+  product_total: z.number(),
+  total_weight_in_kg: z.number(),
+  logistic_base_fee: z.number(),
+  extra_pickup_fee: z.number(),
+  extra_weight_fee: z.number(),
+  logistic_charge: z.number(),
+  initial_total: z.number(),
+  discount: z.number(),
+  final_total: z.number(),
+  coupon_message: z.string(),
+  summary: z.object({
+    unique_vendor_locations: z.number(),
+    extra_pickup_increment_per_vendor: z.number(),
+    extra_weight_fee_per_kg: z.number(),
+    extra_kg_charged: z.number(),
+  }),
+});
+
 function load<T>(filename: string, schema: z.ZodType<T>): T {
   const raw = readFileSync(join(FIXTURES_DIR, filename), 'utf8');
   return schema.parse(JSON.parse(raw));
@@ -270,8 +320,17 @@ export const productGallery = load(
 );
 export const cart = load('cart.json', CartEnvelopeSchema);
 export const cartPopulated = load('cart-populated.json', CartEnvelopeSchema);
+export const logisticStates = load(
+  'logistic-states.json',
+  LogisticStatesEnvelopeSchema,
+);
+export const areas = load('areas.json', AreasEnvelopeSchema);
+export const logistics = load('logistics.json', LogisticsEnvelopeSchema);
+export const paymentQuote = load('payment-quote.json', PaymentQuoteSchema);
 
 export type CurrentUser = z.infer<typeof CurrentUserSchema>;
 export type ProductCategory = z.infer<typeof ProductCategorySchema>;
 export type ProductDetail = z.infer<typeof ProductDetailSchema>;
 export type CartLine = z.infer<typeof CartLineSchema>;
+export type LogisticOption = z.infer<typeof LogisticOptionSchema>;
+export type PaymentQuote = z.infer<typeof PaymentQuoteSchema>;

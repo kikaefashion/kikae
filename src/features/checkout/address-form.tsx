@@ -1,15 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Pressable, ScrollView, View } from 'react-native';
-import { clsx } from 'tailwind-variants';
+import { View } from 'react-native';
 import { z } from 'zod';
 
 import type { Address, State } from '@/api/endpoints/address';
 import { Button } from '@/components/ui/button';
-import { focusRing, TOUCH_TARGET } from '@/components/ui/constants';
-import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
+import { Select, type SelectOption } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { normalizeNigerianPhone } from '@/utils/phone';
@@ -56,92 +54,6 @@ function defaultValuesFor(address: Address | null | undefined): AddressFormValue
     info: address?.info ?? '',
     isDefault: address?.isDefault ?? false,
   };
-}
-
-function StateSelect({
-  states,
-  value,
-  error,
-  disabled,
-  onChange,
-}: {
-  states: State[];
-  value: string | number;
-  error?: string;
-  disabled: boolean;
-  onChange: (value: string | number) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const selected = states.find((state) => state.id === value);
-
-  return (
-    <View className="gap-8">
-      <Text variant="subhead" color="fg">
-        State
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="State"
-        accessibilityState={{ expanded: open, disabled }}
-        disabled={disabled}
-        onPress={() => setOpen((current) => !current)}
-        className={clsx(
-          'h-48 flex-row items-center justify-between rounded-md border bg-surface px-16',
-          error ? 'border-error' : 'border-line',
-          focusRing,
-        )}
-      >
-        <Text variant="body" color={selected ? 'fg' : 'fg-placeholder'}>
-          {selected?.name ?? 'Select state'}
-        </Text>
-        <Icon
-          name={open ? 'chevron-up' : 'chevron-down'}
-          size={20}
-          color="icon-muted"
-          aria-hidden
-        />
-      </Pressable>
-      {open ? (
-        <View
-          className="overflow-hidden rounded-md border border-line bg-surface"
-          style={{ maxHeight: 240 }}
-        >
-          <ScrollView>
-            {states.map((state) => (
-              <Pressable
-                key={String(state.id)}
-                accessibilityRole="radio"
-                accessibilityLabel={state.name}
-                accessibilityState={{ checked: state.id === value }}
-                onPress={() => {
-                  onChange(state.id);
-                  setOpen(false);
-                }}
-                className="justify-center border-b border-line px-16"
-                style={{ minHeight: TOUCH_TARGET }}
-              >
-                <Text
-                  variant="body"
-                  color={state.id === value ? 'fg' : 'fg-muted'}
-                >
-                  {state.name}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-      ) : null}
-      {error ? (
-        <Text
-          variant="footnote"
-          color="error"
-          accessibilityLiveRegion="polite"
-        >
-          {error}
-        </Text>
-      ) : null}
-    </View>
-  );
 }
 
 export interface AddressFormProps {
@@ -239,15 +151,23 @@ export function AddressForm({
       <Controller
         control={control}
         name="stateId"
-        render={({ field }) => (
-          <StateSelect
-            states={states}
-            value={field.value}
-            error={errors.stateId?.message}
-            disabled={submitting}
-            onChange={field.onChange}
-          />
-        )}
+        render={({ field }) => {
+          const options: SelectOption[] = states.map((state) => ({
+            value: state.id,
+            label: state.name,
+          }));
+          return (
+            <Select
+              label="State"
+              value={field.value === '' ? null : field.value}
+              options={options}
+              placeholder="Select state"
+              disabled={submitting}
+              error={errors.stateId?.message}
+              onValueChange={field.onChange}
+            />
+          );
+        }}
       />
 
       <Input

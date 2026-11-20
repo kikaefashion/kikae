@@ -5,6 +5,11 @@ import type { CurrentUser } from '@/api/endpoints/current-user';
 import type { Banner } from '@/api/endpoints/banners';
 import type { CartLine } from '@/api/endpoints/cart';
 import type { Address, State } from '@/api/endpoints/address';
+import type {
+  LogisticOption,
+  LogisticState,
+} from '@/api/endpoints/delivery';
+import type { PaymentQuote } from '@/api/endpoints/payment-quote';
 import type { Category, HomeData, Product } from '@/api/endpoints/home';
 import type { ProductDetail } from '@/api/endpoints/product';
 
@@ -59,6 +64,55 @@ export const states: State[] = [
   { id: 25, name: 'Lagos' },
   { id: 12, name: 'Edo' },
 ];
+
+export const logisticStates: LogisticState[] = [
+  { id: 25, name: 'Lagos' },
+  { id: 12, name: 'Edo' },
+];
+
+export const areas: string[] = ['Ikeja', 'Kubwa'];
+
+export const logistics: LogisticOption[] = [
+  {
+    logistic_id: 1,
+    logistic_name: 'Kikae Logistics',
+    state_id: 25,
+    state_name: 'Lagos',
+    area_id: 10,
+    area: 'Ikeja',
+    cost: 2000,
+    extra_pickup_increment: 500,
+  },
+  {
+    logistic_id: 2,
+    logistic_name: 'Swift Delivery',
+    state_id: 25,
+    state_name: 'Lagos',
+    area_id: 11,
+    area: 'Ikeja',
+    cost: 2500,
+    extra_pickup_increment: 500,
+  },
+];
+
+export const paymentQuote: PaymentQuote = {
+  product_total: 12000,
+  total_weight_in_kg: 23,
+  logistic_base_fee: 2000,
+  extra_pickup_fee: 500,
+  extra_weight_fee: 100,
+  logistic_charge: 2600,
+  initial_total: 14600,
+  discount: 600,
+  final_total: 14000,
+  coupon_message: 'Coupon applied! You saved ₦600',
+  summary: {
+    unique_vendor_locations: 2,
+    extra_pickup_increment_per_vendor: 500,
+    extra_weight_fee_per_kg: 100,
+    extra_kg_charged: 3,
+  },
+};
 
 export const addedAddress: Address = {
   id: 90,
@@ -402,6 +456,25 @@ export const updateUserAddressSuccess = http.post(
 export const deleteUserAddressSuccess = http.post(
   `${API_URL}/deleteUserAddress`,
   () => HttpResponse.json({ status: true, message: 'ok' }),
+);
+
+export const getLogisticStatesSuccess = http.get(
+  `${API_URL}/uniqueLogisticState`,
+  () => HttpResponse.json({ message: 'ok', states: logisticStates }),
+);
+
+export const getAreasSuccess = http.post(
+  `${API_URL}/uniqueLogisticStateArea`,
+  () => HttpResponse.json({ message: 'ok', areas }),
+);
+
+export const getLogisticsSuccess = http.post(
+  `${API_URL}/stateAreaLogistic`,
+  () => HttpResponse.json({ message: 'ok', logistics }),
+);
+
+export const getPaymentQuoteSuccess = http.post(`${API_URL}/getPayment`, () =>
+  HttpResponse.json(paymentQuote),
 );
 
 const productEnvelope = (data: unknown) =>

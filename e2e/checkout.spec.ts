@@ -7,7 +7,7 @@ const guestButton = (page: Page) =>
   page.getByRole('button', { name: 'Continue as guest', exact: true });
 
 test.describe('checkout', () => {
-  test('a signed-in user picks a delivery address', async ({
+  test('a signed-in user chooses address, state, area and logistic and sees the server total', async ({
     page,
     context,
   }) => {
@@ -35,10 +35,19 @@ test.describe('checkout', () => {
     await expect(page.getByText('Ankara dress').first()).toBeVisible();
 
     const nonDefault = page.getByRole('radio', { name: /2 Example Road/ });
-    await expect(nonDefault).toHaveAttribute('aria-checked', 'false');
     await nonDefault.click();
     await expect(nonDefault).toHaveAttribute('aria-checked', 'true');
 
+    await page.getByRole('button', { name: 'State' }).click();
+    await page.getByRole('radio', { name: 'Lagos', exact: true }).click();
+
+    await page.getByRole('button', { name: 'Area' }).click();
+    await page.getByRole('radio', { name: 'Ikeja', exact: true }).click();
+
+    await page.getByRole('button', { name: 'Delivery service' }).click();
+    await page.getByRole('radio', { name: /Kikae Logistics/ }).click();
+
+    await expect(page.getByText('₦14,000')).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Pay' }),
     ).toBeDisabled();

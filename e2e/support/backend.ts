@@ -1,15 +1,19 @@
 import type { Page } from '@playwright/test';
 
 import {
+  areas,
   banners,
   cart,
   categories,
   currentUser,
   freebie,
   home,
+  logistics,
+  logisticStates,
   loginInvalid,
   loginSuccess,
   loginUnverified,
+  paymentQuote,
   product,
   productGallery,
 } from '../fixtures';
@@ -207,6 +211,38 @@ export async function mockBackend(
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({ status: true, message: 'ok' }),
+    });
+  });
+
+  await page.route(`${API_URL}/uniqueLogisticState`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(logisticStates),
+    });
+  });
+
+  await page.route(`${API_URL}/uniqueLogisticStateArea`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(areas),
+    });
+  });
+
+  await page.route(`${API_URL}/stateAreaLogistic`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(logistics),
+    });
+  });
+
+  await page.route(`${API_URL}/getPayment`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(paymentQuote),
     });
   });
 

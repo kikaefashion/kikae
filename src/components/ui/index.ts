@@ -23,6 +23,7 @@ export * from './product-card';
 export * from './radio';
 export * from './screen-header';
 export * from './section-header';
+export * from './select';
 export * from './skeleton';
 export * from './switch';
 export * from './tag-list';

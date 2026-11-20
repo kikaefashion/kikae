@@ -5,7 +5,12 @@ import { clearSession, setSession } from '@/api/identity';
 import {
   API_URL,
   cartLine,
+  currentUser,
+  getAreasSuccess,
   getCartEmpty,
+  getLogisticsSuccess,
+  getLogisticStatesSuccess,
+  getPaymentQuoteSuccess,
   normalProduct,
   productDetail,
 } from '@/test-utils/msw/handlers';
@@ -35,6 +40,11 @@ jest.mock('expo-router', () => {
   };
 });
 
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 375, height: 812, scale: 2, fontScale: 2 }),
+}));
+
 function getProduct(data: unknown) {
   return http.get(`${API_URL}/getProduct/:id`, () =>
     HttpResponse.json({ status: true, message: 'ok', data }),
@@ -54,14 +64,14 @@ describe('CheckoutScreen', () => {
     mockParams = {};
   });
 
-  it('renders a cart-mode checkout with items, preselected address and a disabled Pay button', async () => {
+  it('renders a cart-mode checkout with items, address, delivery and a disabled Pay button', async () => {
     setSession({ token: 't', userId: 1 });
     const excluded = {
       ...cartLine,
       id: 739,
       product: { ...cartLine.product, id: 245, name: 'Makeup service', isMakeup: true },
     };
-    server.use(getCart([cartLine, excluded]));
+    server.use(getCart([cartLine, excluded]), getLogisticStatesSuccess);
 
     await render(<CheckoutScreen />);
 
@@ -77,15 +87,83 @@ describe('CheckoutScreen', () => {
       ).toMatchObject({ checked: true }),
     );
 
+    expect(screen.getByText('Delivery')).toBeOnTheScreen();
     expect(
       screen.getByRole('button', { name: 'Pay' }).props.accessibilityState,
     ).toMatchObject({ disabled: true });
+    expect(screen.getByText('Choose a delivery area')).toBeOnTheScreen();
 
-    // Selecting an address is local state only — no address data reaches a URL.
     await fireEvent.press(screen.getByRole('radio', { name: /2 Example Road/ }));
     expect(
       screen.getByRole('radio', { name: /2 Example Road/ }).props.accessibilityState,
     ).toMatchObject({ checked: true });
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('disables Pay with "Choose an address" when there are no addresses', async () => {
+    setSession({ token: 't', userId: 1 });
+    server.use(
+      getCart([cartLine]),
+      getLogisticStatesSuccess,
+      http.post(`${API_URL}/currentUser`, () =>
+        HttpResponse.json({
+          status: true,
+          message: 'ok',
+          data: { ...currentUser, addresses: [] },
+        }),
+      ),
+    );
+
+    await render(<CheckoutScreen />);
+
+    expect(await screen.findByText('No addresses yet')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Pay' }).props.accessibilityState,
+    ).toMatchObject({ disabled: true });
+    expect(screen.getByText('Choose an address')).toBeOnTheScreen();
+  });
+
+  it('renders server totals verbatim and never calls payments/initiate', async () => {
+    setSession({ token: 't', userId: 1 });
+    const initiate = jest.fn();
+    server.use(
+      getCart([cartLine]),
+      getLogisticStatesSuccess,
+      getAreasSuccess,
+      getLogisticsSuccess,
+      getPaymentQuoteSuccess,
+      http.post(`${API_URL}/payments/initiate`, async () => {
+        initiate();
+        return HttpResponse.json({ status: true });
+      }),
+    );
+
+    await render(<CheckoutScreen />);
+
+    await screen.findByText('Lagos');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Area' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Ikeja' }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Delivery service' }),
+    );
+    await fireEvent.press(screen.getByRole('radio', { name: /Kikae Logistics/ }));
+
+    expect(await screen.findByText('₦14,000')).toBeOnTheScreen();
+    expect(screen.getByText("Payment isn't available yet")).toBeOnTheScreen();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Show order details' }),
+    );
+    expect(screen.getByText('₦12,000')).toBeOnTheScreen();
+    expect(screen.getByText('₦2,000')).toBeOnTheScreen();
+    expect(screen.getByText('₦500')).toBeOnTheScreen();
+    expect(screen.getByText('₦100')).toBeOnTheScreen();
+    expect(screen.getByText('₦-600')).toBeOnTheScreen();
+    expect(screen.getByText('Coupon applied! You saved ₦600')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Pay' }));
+    expect(initiate).not.toHaveBeenCalled();
     expect(mockPush).not.toHaveBeenCalled();
     expect(mockReplace).not.toHaveBeenCalled();
   });
@@ -151,3 +229,4 @@ describe('CheckoutScreen', () => {
     ).toBeOnTheScreen();
   });
 });
+
