@@ -6,4 +6,5 @@ export const queryKeys = {
   banners: ['banners'] as const,
   product: (id: string | number) => ['product', id] as const,
   cart: ['cart'] as const,
+  states: ['states'] as const,
 };

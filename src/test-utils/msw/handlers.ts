@@ -4,6 +4,7 @@ import type { ProductCategory } from '@/api/endpoints/categories';
 import type { CurrentUser } from '@/api/endpoints/current-user';
 import type { Banner } from '@/api/endpoints/banners';
 import type { CartLine } from '@/api/endpoints/cart';
+import type { Address, State } from '@/api/endpoints/address';
 import type { Category, HomeData, Product } from '@/api/endpoints/home';
 import type { ProductDetail } from '@/api/endpoints/product';
 
@@ -27,14 +28,62 @@ export const currentUser: CurrentUser = {
   addresses: [
     {
       id: 1,
-      address: '12 Marina',
-      state_id: 25,
-      city: 'Lagos',
+      fname: 'Test',
+      lname: 'User',
+      phone: '234,8000000000',
+      info: '',
+      city: 'Ikeja',
       isDefault: true,
+      state_id: 25,
+      address: '1 Example Street',
+      state: { id: 25, name: 'Lagos' },
+    },
+    {
+      id: 2,
+      fname: 'Test',
+      lname: 'User',
+      phone: '2348000000000',
+      info: 'Near the market',
+      city: 'Benin City',
+      isDefault: false,
+      state_id: 12,
+      address: '2 Example Road',
+      state: { id: 12, name: 'Edo' },
     },
   ],
   followings: [],
   user_badge: ['New User'],
+};
+
+export const states: State[] = [
+  { id: 25, name: 'Lagos' },
+  { id: 12, name: 'Edo' },
+];
+
+export const addedAddress: Address = {
+  id: 90,
+  fname: 'Test',
+  lname: 'User',
+  phone: '234,8000000000',
+  info: '',
+  city: 'Ikeja',
+  isDefault: true,
+  state_id: 25,
+  address: '1 Example Street',
+  state: { id: 25, name: 'Lagos' },
+};
+
+export const updatedAddress: Address = {
+  id: 88,
+  fname: 'Test',
+  lname: 'User',
+  phone: '234,8000000000',
+  info: '',
+  city: 'Ikeja',
+  isDefault: true,
+  state_id: 25,
+  address: '1 Example Street',
+  state: { id: 25, name: 'Lagos' },
 };
 
 export const categories: ProductCategory[] = [
@@ -324,6 +373,35 @@ export const updateCartSuccess = http.post(`${API_URL}/updateCart`, () =>
 
 export const removeFromCartSuccess = http.post(`${API_URL}/removeFromCart`, () =>
   HttpResponse.json({ status: true, message: 'ok' }),
+);
+
+export const getStatesSuccess = http.get(`${API_URL}/getStates`, () =>
+  HttpResponse.json({ status: true, message: 'ok', data: states }),
+);
+
+export const addUserAddressSuccess = http.post(
+  `${API_URL}/addUserAddress`,
+  () =>
+    HttpResponse.json({
+      status: true,
+      message: "Successfully added user's address.",
+      data: addedAddress,
+    }),
+);
+
+export const updateUserAddressSuccess = http.post(
+  `${API_URL}/updateUserAddress`,
+  () =>
+    HttpResponse.json({
+      status: true,
+      message: "Successfully updated the user's address.",
+      data: updatedAddress,
+    }),
+);
+
+export const deleteUserAddressSuccess = http.post(
+  `${API_URL}/deleteUserAddress`,
+  () => HttpResponse.json({ status: true, message: 'ok' }),
 );
 
 const productEnvelope = (data: unknown) =>

@@ -11,6 +11,8 @@ export interface ScreenHeaderProps {
   title?: string;
   /** Optional trailing actions (e.g. a wishlist heart). */
   right?: ReactNode;
+  /** Fallback back target when there is no history (deep link / refresh). */
+  backHref?: Href;
 }
 
 /**
@@ -18,13 +20,15 @@ export interface ScreenHeaderProps {
  * optional title and right actions. The back arrow is an `arrow-back` Ionicons
  * glyph (mirrored in RTL by the icon set).
  */
-export function ScreenHeader({ title, right }: ScreenHeaderProps) {
+export function ScreenHeader({ title, right, backHref }: ScreenHeaderProps) {
   const canGoBack = useCanGoBack();
   const insets = useSafeAreaInsets();
 
   const handleBack = () => {
     if (canGoBack) {
       router.back();
+    } else if (backHref) {
+      router.replace(backHref);
     } else {
       router.replace('/' as Href);
     }

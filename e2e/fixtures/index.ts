@@ -32,7 +32,18 @@ const AddressSchema = z.object({
   address: z.string(),
   state_id: z.union([z.number().int(), z.string()]).nullable().optional(),
   city: z.string().nullable().optional(),
-  isDefault: z.boolean().optional(),
+  isDefault: z.union([z.boolean(), z.number(), z.string()]).optional(),
+  fname: z.string().nullable().optional(),
+  lname: z.string().nullable().optional(),
+  phone: z.string().nullable().optional(),
+  info: z.string().nullable().optional(),
+  state: z
+    .object({
+      id: z.union([z.number().int(), z.string()]),
+      name: z.string(),
+    })
+    .nullable()
+    .optional(),
 });
 
 const CurrentUserSchema = z.object({

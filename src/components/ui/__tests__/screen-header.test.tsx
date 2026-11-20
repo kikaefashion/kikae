@@ -65,4 +65,12 @@ describe('ScreenHeader', () => {
     expect(mockReplace).toHaveBeenCalledWith('/');
     expect(mockBack).not.toHaveBeenCalled();
   });
+
+  it('uses the provided backHref when there is no history', async () => {
+    mockCanGoBack = false;
+    await render(<ScreenHeader backHref="/cart" />);
+    fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(mockReplace).toHaveBeenCalledWith('/cart');
+    expect(mockBack).not.toHaveBeenCalled();
+  });
 });
