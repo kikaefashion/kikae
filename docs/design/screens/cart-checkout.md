@@ -21,6 +21,12 @@ The client sends only choices (ids, units, area, coupon, address); the server re
 delivery fees and discounts. The client never sends a total it computed, and never treats a URL or
 `authorization_url` as proof of payment.
 
+### Checkout intents (Slice B)
+
+`/checkout` runs in **cart mode** (default: every non-excluded cart line, ids only) or **buy-now**
+mode (`/checkout?mode=buyNow&product=<id>&size=<size_id>&color=<color_id>&units=1`). Slice B validates
+the intent (numeric ids, `units=1`, `mode=buyNow` only) but never sends payment requests.
+
 ### Cart
 
 - `POST {api}/addToCart` (auth) — `{units, product_id, size_id, color_id}` (normal item: measurement
@@ -33,9 +39,12 @@ old_price, units, status, isMakeup, thrift, media[{url}], sizes[{id,size}], colo
 
 ### Address (already on `/currentUser`)
 
-Addresses arrive with the signed-in user (`GET/POST /currentUser` → `addresses`) — no fan-out. Add /
-edit: `POST {api}/addUserAddress` / `/updateUserAddress` `{user_id, address, state_id, fname, lname,
-phone, city, info, isDefault}`; delete: `POST {api}/deleteUserAddress` `{id}`.
+Addresses arrive with the signed-in user (`GET/POST /currentUser` → `addresses`) — no fan-out, zero
+extra requests. Add / edit: `POST {api}/addUserAddress` / `/updateUserAddress`
+`{user_id, address, state_id, fname, lname, phone, city, info, isDefault}`; delete:
+`POST {api}/deleteUserAddress` `{id}`. The form loads `GET {api}/getStates` → `data[{id, name}]`;
+there is no LGA field; `info` is the optional landmark. Addresses and phone numbers are personal
+data — never in URLs, logs, `localStorage` or analytics; they live only in the in-memory query cache.
 
 ### Delivery areas and fees
 
@@ -54,23 +63,19 @@ area_id), coupon_code, delivery_address, area_id, phone_number, city, state}` �
 ## Payment flow & recovery
 
 `initiate → open Paystack (test mode only) → return → verify/{reference}`. The payment route is
-`/payment?reference=...`: Paystack appends the reference to the callback URL, so the `callback_url`
-sent to initiate is the bare `/payment` page (the old app pointed it at a bare
-`/checkout/verification` page). Persist the `reference` **before** opening Paystack: a short list on
-native via `expo-secure-store`; on web in `localStorage` — the reference list **only** (never tokens
-or amounts). Verify each pending reference at most once per launch; drop on a terminal result or
-after 24 hours. Call the idempotent `GET {api}/payments/verify/{reference}` (`processed` flag) — it
-verifies Paystack + amount, creates orders, decrements stock, credits the vendor. The callback only
-**triggers** verify, never proves success (the old `"payment-success"` match is dropped).
+`/payment?reference=...`: Paystack appends the reference to the callback URL, so `callback_url` is the
+bare `/payment` page. Persist the `reference` **before** opening Paystack: a short list on native via
+`expo-secure-store`, on web in `localStorage` — references **only** (never tokens or amounts). Verify
+each pending reference at most once per launch; drop on a terminal result or after 24 hours. The
+idempotent `GET {api}/payments/verify/{reference}` verifies Paystack + amount, creates orders,
+decrements stock, credits the vendor; the callback only **triggers** verify, never proves success.
 
-Native opens Paystack in `react-native-webview` (package approval in Slice C); closing the WebView is
-`cancelled` plus one verify. Web redirects the full page.
+Native opens Paystack in `react-native-webview` (Slice C); closing it is `cancelled` plus one verify;
+web redirects the full page.
 
 **States:** `initiating` · `pending` · `verifying` ("Do not close this page") · `success` (clear
-reference; show the reference + a Home link) · `failed` (Retry = re-verify) · `cancelled` ·
-`timeout` · `unknown` (app killed — next launch re-verifies). Verify is idempotent.
-
-**Zero-amount (free) orders** are settled by a staging experiment before this ships; a free product is not a zero-total order (delivery fees may still apply).
+reference; Home link) · `failed` (Retry = re-verify) · `cancelled` · `timeout` · `unknown` (app
+killed — next launch re-verifies). Verify is idempotent; free products are not zero-total orders.
 
 ## Cart items
 
@@ -97,43 +102,41 @@ Product detail shows no Add-to-cart bar; coverage + availability stay read-only 
 available in the app yet". A freebie (`price === 0`) is never added: its button is "Get for free" →
 `/checkout?mode=buyNow&product=<id>&size=<size_id>&color=<color_id>&units=1` (ids only, never prices
 or totals). Quantity fixed at 1; size/colour required when options exist; guests use `requireAuth`
-with `redirectTo`. Slices B and C read the buy-now intent and send `products[]` to `/getPayment` and
-`/payments/initiate` (**UNVERIFIED**: confirm initiate accepts `products[]` without a cart).
+with `redirectTo`. Slice B validates the buy-now intent; Slice C sends `products[]` to `/getPayment`
+and `/payments/initiate` (**UNVERIFIED**: confirm initiate accepts `products[]` without a cart).
 
 ## Capability flags & Top bar
 
 `cartEnabled` (false → flipped on by the Add-to-cart slice) hides Add to cart and gates `/cart`;
-`customSizeEnabled` (false) hides the custom-size entry; makeup booking stays off. Until
-`cartEnabled` flips, `/cart`, `/checkout` and `/payment` render a `ComingSoon` shell. Data cost:
-one cart read, one preflight, three logistics calls, one initiate, one verify — no per-item product
-fetches (the old N+1 is removed; the cart endpoint embeds `product`). The TopBar cart badge is the
-sum of units of available lines, from the `['cart']` query when signed in and `cartEnabled`, with a
-long stale time; hidden at 0.
+`customSizeEnabled` (false) hides custom-size entry; makeup booking stays off. Until `cartEnabled`
+flips, `/cart`, `/checkout` and `/payment` render a `ComingSoon` shell. Data cost: one cart read, one
+preflight, three logistics calls, one initiate, one verify — no per-item product fetches. The TopBar
+cart badge is the sum of units of available lines from `['cart']` when signed in and `cartEnabled`,
+hidden at 0.
 
 ## States & accessibility
 
 Loading skeletons; empty cart; error + Retry; offline (cached cart/banner); not-approved /
-out-of-stock item; price-changed note; no addresses / delivery area → prompt; payment
-`initiating/pending/verifying/success/failed/cancelled/timeout/unknown`; invalid coupon. One `h1`
-per screen; steppers labelled ("Increase quantity", "Decrease quantity"); remove labelled with the
-product name; pickers are labelled selects; payment status via `accessibilityLiveRegion` (web);
-≥44px targets; two-tone focus; 200% text; color never the only cue.
+out-of-stock item; price-changed note; no addresses → prompt; payment
+`initiating/pending/verifying/success/failed/cancelled/timeout/unknown`; invalid coupon. One `h1` per
+screen; steppers/remove labelled; pickers labelled selects; payment status via
+`accessibilityLiveRegion` (web); ≥44px targets; two-tone focus; 200% text; color never the only cue.
 
 ## Test cases (weighted toward payment safety)
 
 1. Cart populated: one `/getCart`, zero per-item fetches; duplicate add merges and clamps across lines.
-2. Old-app/freebie lines excluded from checkout ids and labelled; makeup/freebies never enter the cart.
-3. Quantity change clamps at stock; update/remove in-flight; empty cart; guest → login.
-4. Address from `/currentUser`; forgiving phone input; delivery state→area→logistic chain.
-5. Initiate returns one `authorization_url` + `reference`; Pay disabled in-flight.
-6. Verify on return + launch recovery; reference cleared on success, kept otherwise; idempotent.
-7. Never infer success from a URL; `/storeTransaction` never called; client never sends totals.
+2. Excluded lines labelled, never in checkout ids; makeup/freebies never enter the cart.
+3. Quantity clamps at stock; update/remove in-flight; empty cart; guest → login.
+4. Address from `/currentUser` (default preselected); states list; forgiving phone; add/edit/delete.
+5. Intent validation (bad ids, non-free buy-now, makeup, empty cart); guest redirect keeps the query.
+6. Initiate returns one `authorization_url` + `reference`; Pay disabled in-flight; verify + recovery;
+   never infer success from a URL; `/storeTransaction` never called; totals never sent client-side.
 
 ## Slices
 
 - **A — Cart (read, change quantity, remove) + Add to cart on product detail:** `cartEnabled` flips on.
-- **B — Checkout address & delivery:** address picker/add form, chained delivery pickers, preflight.
-  **Blocked** until real logistics responses confirm where `area_id` comes from.
+- **B — Checkout intent & address:** validates the intent, address picker + add/edit/delete (states
+  list, no LGA); stops at a **disabled Pay button** — no payment requests.
 - **C1 — Payment initiate, open Paystack, verify:** persist reference, idempotent verify, state machine.
 - **C2 — Recovery:** launch-time re-verification of pending references.
 - **D — Coupons & extras:** redeem/pick coupon, `coupon_message`, order-confirmation extras.
@@ -142,8 +145,5 @@ product name; pickers are labelled selects; payment status via `accessibilityLiv
 
 ## Questions (answered)
 
-- Zero-amount (free) orders: settled by a staging experiment before building.
-- Web reference storage: `localStorage` reference list only (see Payment flow).
-- Unauthenticated `/payments/verify/{reference}`: accepted; logged in `backlog.md`.
-- Folding the pickers into one `/getPayment` payload: logged in `backlog.md`.
-- Stock running out between preflight and verify: ask the backend (logged in `backlog.md`).
+- Zero-amount (free) orders settled by a staging experiment; web reference storage is `localStorage`
+  reference list only. Unauthenticated verify, picker folding, stock-between-preflight-and-verify are logged in `backlog.md`.

@@ -89,6 +89,14 @@ store.balance − unsettledAmount`). See `docs/backend-findings.md` (Backlog che
 - **`freebieExpires` handling** — a store field present in samples as `"0"`; semantics UNVERIFIED.
 - **Claimed freebie history** — a per-user list of claimed freebies (analogous: makeup booking).
 
+## Checkout & addresses
+
+- **Set-default shortcut** — one tap to make an address default without opening the edit form.
+- **Address nicknames** — a user-chosen label (e.g. "Home", "Work") alongside the street address.
+- **Map pin** — drop a pin / pick a location instead of typing the address.
+- **Address autocomplete** — place search to fill the address fields.
+- **Server-side address limit** — cap the number of addresses a user can store (client must not be the guard).
+
 ## Typography
 
 - **Self-hosted, subset woff2 web fonts with preload** — today Poppins loads at runtime as full TTFs;
