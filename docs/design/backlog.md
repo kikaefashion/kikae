@@ -73,16 +73,22 @@ store.balance − unsettledAmount`). See `docs/backend-findings.md` (Backlog che
 
 ## Payments (F8)
 
-- **Server-initiated payment recovery** — **superseded**: web stores the pending reference list in
-  `localStorage` (references only, never tokens or amounts) and native uses SecureStore; no `tx_ref`
-  server session is needed. `/payments/verify/{reference}` stays the idempotent recovery anchor.
-- **Unauthenticated `/payments/verify/{reference}`** — accepted for now; the reference is a bearer
-  secret, so **never log it** (or `authorization_url`); revisit scoping by `user_id` later.
+- **P0 release gate — Paystack webhook** — a payer who closes the browser before the redirect is
+  charged with no order; the backend must confirm payment via a Paystack webhook so the client redirect
+  is only a status view, never the authority.
+- **P0 release gate — allowlisted `callback_url`** — `initialize` must validate the `callback_url`
+  against an allowlist of known origins so Paystack returns to the app with an outcome.
+- **P0 release gate — orders endpoint** — the Orders screen needs `orders-by-reference` or
+  `recent-orders` (`/getUserOrders`, authenticated) so the neutral confirmation can point to it.
+- **P0 release gate — `processed` only on terminal outcomes** — `/payments/verify` must set `processed=1`
+  only on terminal Paystack outcomes and return the original outcome for an already-processed reference.
+- **P0 release gate — stop debug-logging initiate responses** — remove any backend debug logging of the
+  `/payments/initiate` response (`reference` + `authorization_url` are secrets).
+- **P0 release gate — confirm `amount_expected` unit** — confirm whether `amount_expected` is naira or
+  kobo, then add a client sanity check that it matches the previewed total.
+- **Customer Orders screen** — next slice; `/payment` links to a ComingSoon stub until it exists.
 - **Server-side stock check at initiate** — `/payments/initiate` only re-checks stock for `cart_ids`
   (`PaymentController.php:164-174`); the `products[]` path is not stock-checked. Verify still decrements.
-- **Payment history screen** — a per-user order/payment list (reuse `/getUserOrders` once authenticated).
-- **Webhooks as the real source of truth** — verification is client-triggered today; a Paystack webhook
-  should confirm payment independently of the client redirect.
 - **Free orders** — the zero-amount experiment was not run, so a final total of `0` keeps Pay disabled
   with "Free orders aren't available yet" until the experiment settles the server flow.
 - **Fold the delivery pickers** — consider one `/getPayment` payload (state→area→logistic) to cut

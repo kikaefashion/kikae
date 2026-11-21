@@ -3,16 +3,16 @@
 ## Purpose & primary action
 
 Buy what's in the cart. **Primary action:** `/cart` change quantity / remove; `/checkout` pick an
-address + delivery and pay; `/payment?reference=...` shows status and drives verify + recovery. Money
-is the highest-scrutiny path: totals are server-computed and success is a server `verify`, never a URL.
+address + delivery and pay; `/payment` shows a neutral "we're confirming" notice after Paystack.
+Money is the highest-scrutiny path: totals are server-computed, and payment verification, order
+creation, stock and cart clearing are all backend responsibilities the app never duplicates.
 
 ## Page template
 
 Single column on phone; at `lg` (≥1024) two columns with a **sticky order summary** on the right and
 the flow on the left. All three routes sit outside the tabs (tab bar / sidebar hidden, TopBar stays);
 a `ScreenHeader` heads each page. The subtotal is labelled **"Estimated"**. Document titles: `Cart |
-Kikae`, `Checkout | Kikae`, and a status-driven `Verifying | Kikae` / `Payment failed | Kikae` on the
-payment route.
+Kikae`, `Checkout | Kikae`, and `Confirming payment | Kikae` on the payment route.
 
 ## Server truth — the client never sends totals as authority
 
@@ -51,46 +51,32 @@ extra_pickup_increment}]}`. **`area_id` is `logistics[].area_id`** (a `logistic_
 never free text. Fees (server-computed): base = `cost`; extra pickup = `(vendor_locations − 1) ×
 extra_pickup_increment`; extra weight = `floor(weight_kg − 20) × extra_weight_fee_per_kg`.
 
-### Payment initiate & preflight (UNVERIFIED-CODE)
+### Payment initiate
 
 `POST {api}/payments/initiate` (auth) → `{status:true, authorization_url, reference, payment_id,
-amount_expected, callback_url}` (`PaymentController.php:441-449`); the client uses only
-`authorization_url` + `reference`. Failures: 400 `{message}`, 500 `{status:false,message}`. Exact body —
-ids + address only, **never a total** (old `initiatePayment.ts:36-50`): cart mode sends
-`{callback_url, cart_ids, delivery_address, coupon_code, area_id, phone_number, city, state}` where
-`cart_ids` = non-excluded line ids, `area_id` = logistic `area_id`, `city` = the delivery **area** name,
-`state` = the delivery **state** name (`OrderConfirmation.tsx:114-125`); buyNow mode sends
-`products:[{product_id, units:1, area_id}]` instead of `cart_ids`.
-
-`callback_url` = `<origin>/payment` (the bare `/payment` page). Web: `window.location.origin +
-'/payment'`; native: `Constants.expoConfig.extra.apiBaseUrl + '/payment'` (app.config.ts per-env
-origin). The old app's `callback_url` was dead (typed, never serialized); the new app sends it.
-Paystack's own redirect is hardcoded server-side to `verify_payment.php` (`PaymentController.php:52-56,
-406`), then redirects to the stored `callback_url` — UNVERIFIED-CODE.
+amount_expected, callback_url}`. The client uses only `authorization_url`, `reference` and
+`callback_url`. Failures: 400 `{message}`, 500 `{status:false,message}`. Exact body — ids + address
+only, **never a total**: cart mode sends `{callback_url, cart_ids, delivery_address, coupon_code,
+area_id, phone_number, city, state}` where `cart_ids` = non-excluded line ids, `area_id` = logistic
+`area_id`, `city` = the delivery **area** name, `state` = the delivery **state** name; buyNow mode
+sends `products:[{product_id, units:1, area_id}]` instead of `cart_ids`. `callback_url` =
+`<origin>/payment`; web: `window.location.origin + '/payment'`; native:
+`Constants.expoConfig.extra.apiBaseUrl + '/payment'`.
 
 Preflight `POST {api}/getPayment` (auth) takes **only**
 `{products:[{product_id, units, area_id}], coupon_code}` → server-computed totals; the client never
-computes a total. `/storeTransaction` does not exist — orders are created inside verify.
+computes a total. Orders are created by the backend, not by any client call.
 
-## Payment flow & recovery
+## Payment flow — the app only initiates
 
-`initiate → open Paystack (test mode only) → return → verify/{reference}`. Persist `reference`
-**before** opening Paystack (native SecureStore / web localStorage; references only, 24h expiry,
-timestamped). Callback only **triggers** verify, never proves success. Verify `GET {api}/payments/verify/{reference}`:
-
-- success — 200 `{success:true,message:"Payment verified successfully"}` (`:1253-1259`); marks the
-  reference confirmed for this session (in-memory only).
-- already-processed — 200 `{success:true,message:"Payment already processed"}` (`:476-481`): its **own
-  state** (backend also sets `processed=1` on a failed payment), never success; neutral copy + reference,
-  cart refreshed; success only if this session already confirmed that reference.
-- failed — 200 `{success:false,message:"Payment failed"}` (`:512`, terminal); amount mismatch = 400
-  (`:518`, terminal); unknown reference = 404 (`:461`) → not-found; server error = 500 (`:492,497,502,1264`,
-  retryable); any other shape → "pending", never success.
-
-States: `idle → initiating → pending` (Paystack open) `→ verifying → success | failed | cancelled |
-already-processed | timeout`. Failed "Try again" → checkout for a **new initiate** (never re-verifies);
-drops the reference. Cancel makes **no** verify request — keeps the reference + timestamp for C2, shows
-"Payment cancelled. If you were charged, we'll check automatically." Callback interception still verifies.
+States: `idle → initiating → pending` (Paystack open) `→ returned` (confirming) `| cancelled |
+failed-to-start`. The app **only** initiates, opens Paystack and shows a neutral confirmation — it
+never calls `/payments/verify`, never polls and never recovers. Verification, order creation, stock,
+cart clearing and the redirect to its own callback are backend responsibilities. No pending-reference
+list, no SecureStore/localStorage recovery, no 24h expiry — Slice C2 is cancelled. The native WebView
+closes when navigation reaches the origin **and** path of the `callback_url` from the initiate
+response (never a substring, never hardcoded). The "Leave payment?" dialog leaves without any network
+call. A `failed-to-start` initiate (or "Try again") returns to checkout for a fresh initiate.
 
 ## Cart items
 
@@ -116,8 +102,8 @@ color=<color_id>&units=1` (ids only, quantity 1, size/colour required; guests us
 
 `cartEnabled` (false → flipped on by Add-to-cart) hides Add to cart and gates `/cart`;
 `customSizeEnabled` (false) hides custom-size entry; makeup booking stays off. Data cost: one cart read,
-one preflight, three logistics calls, one initiate, one verify. TopBar cart badge = sum of units of
-available lines from `['cart']` when signed in and `cartEnabled`, hidden at 0.
+one preflight, three logistics calls, one initiate. TopBar cart badge = sum of units of available lines
+from `['cart']` when signed in and `cartEnabled`, hidden at 0.
 
 ## States & accessibility
 
@@ -131,19 +117,22 @@ coupon. Payment states per §Payment flow. One `h1`; pickers labelled; status vi
 3. Quantity clamps at stock; update/remove in-flight; empty cart; guest → login.
 4. Address from `/currentUser`; states list; forgiving phone; add/edit/delete.
 5. Intent validation (bad ids, non-free buy-now, makeup, empty cart); guest redirect keeps the query.
-6. Initiate returns one `authorization_url` + `reference`; Pay disabled in-flight; verify + recovery; never infer success from a URL; totals never sent; `/storeTransaction` never called.
+6. Initiate returns `authorization_url` + `reference` + `callback_url`; Pay disabled in-flight; the app
+   never calls `/payments/verify`; the confirmation never says "success"; totals never sent; a double
+   tap sends one initiate; a recent-payment banner appears for 10 minutes after returning.
 
 ## Slices
 
 - **A — Cart (read, change quantity, remove) + Add to cart on product detail:** `cartEnabled` flips on.
 - **B — Checkout intent & address:** validates the intent, address picker + add/edit/delete; disabled Pay.
-- **C1 — Payment initiate, open Paystack, verify:** persist reference, idempotent verify, state machine.
-- **C2 — Recovery:** launch-time re-verification of pending references.
+- **C1 — Payment initiate + open Paystack:** initiate, open Paystack, neutral confirmation. No verify.
+- **C2 — Cancelled** (backend owns verification and recovery).
 - **D — Coupons & extras:** redeem/pick coupon, `coupon_message`, order-confirmation extras.
 
-**Release gate:** the public release must not ship before Slice C (C1 + C2) is done.
+**Release gate:** the public release must not ship before the backend P0 gates in `backlog.md` are done
+(webhook, allowlisted `callback_url`, orders endpoint, `processed` only on terminal outcomes).
 
 ## Questions (answered)
 
 - Free orders: the staging experiment was **not run**, so a final total of `0` keeps Pay disabled with
-  "Free orders aren't available yet" (in `backlog.md`, along with unauthenticated verify and picker folding).
+  "Free orders aren't available yet" (in `backlog.md`, along with the P0 backend payment gates).
