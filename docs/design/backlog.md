@@ -150,6 +150,14 @@ store.balance − unsettledAmount`). See `docs/backend-findings.md` (Backlog che
   `/approveCustom`), cart reads/mutations, banks and transfers, `/userBalance`: add `auth:sanctum`
   - ownership.
 - Restrict CORS from `*`.
+- **Payment verify correctness** — `/payments/verify/{reference}` must set `processed=1` only on
+  **terminal** Paystack outcomes (success), and an already-processed reference must return the original
+  outcome (`success`/`failed`) instead of a blanket `success:true` (`PaymentController.php:505-512` sets
+  `processed=1` on failure; `:475-481` then reports "already processed" as success).
+- **Validate `callback_url` against an allowlist** — `initialize` stores any `callback_url` the client
+  sends (`PaymentController.php:62,370`); validate it against an allowlist of known origins.
+- **Webhooks as the source of truth** — move final settlement off the client redirect onto a Paystack
+  webhook so the client's verify is only a status view, not the authority.
 
 **(c) The rest (P1 — before public trust):**
 

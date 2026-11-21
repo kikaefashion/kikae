@@ -75,14 +75,22 @@ computes a total. `/storeTransaction` does not exist — orders are created insi
 ## Payment flow & recovery
 
 `initiate → open Paystack (test mode only) → return → verify/{reference}`. Persist `reference`
-**before** opening Paystack (native SecureStore / web localStorage; references only, 24h expiry). The
-callback only **triggers** verify, never proves success. Verify `GET {api}/payments/verify/{reference}`
-(success is `success===true` only): success = 200 `{success:true}` (first-time `PaymentController.php:1253-1259`, or already-processed `:476-481`); failed = 200 `{success:false,message:"Payment failed"}` (`:512`, terminal); amount mismatch = 400 (`:518`, terminal); unknown reference = 404 (`:461`) → not-found; server error = 500 (`:492,497,502,1264`, retryable); any other shape → "pending", never success.
+**before** opening Paystack (native SecureStore / web localStorage; references only, 24h expiry,
+timestamped). Callback only **triggers** verify, never proves success. Verify `GET {api}/payments/verify/{reference}`:
+
+- success — 200 `{success:true,message:"Payment verified successfully"}` (`:1253-1259`); marks the
+  reference confirmed for this session (in-memory only).
+- already-processed — 200 `{success:true,message:"Payment already processed"}` (`:476-481`): its **own
+  state** (backend also sets `processed=1` on a failed payment), never success; neutral copy + reference,
+  cart refreshed; success only if this session already confirmed that reference.
+- failed — 200 `{success:false,message:"Payment failed"}` (`:512`, terminal); amount mismatch = 400
+  (`:518`, terminal); unknown reference = 404 (`:461`) → not-found; server error = 500 (`:492,497,502,1264`,
+  retryable); any other shape → "pending", never success.
 
 States: `idle → initiating → pending` (Paystack open) `→ verifying → success | failed | cancelled |
-timeout`. Terminal: success, failed, cancelled, timeout; success + terminal failed remove the reference,
-`cancelled`/`timeout` keep it (C2 recovers). Native WebView intercepts the callback by origin+path then
-closes; cancel → one verify. Web redirects the full page.
+already-processed | timeout`. Failed "Try again" → checkout for a **new initiate** (never re-verifies);
+drops the reference. Cancel makes **no** verify request — keeps the reference + timestamp for C2, shows
+"Payment cancelled. If you were charged, we'll check automatically." Callback interception still verifies.
 
 ## Cart items
 
@@ -108,14 +116,13 @@ color=<color_id>&units=1` (ids only, quantity 1, size/colour required; guests us
 
 `cartEnabled` (false → flipped on by Add-to-cart) hides Add to cart and gates `/cart`;
 `customSizeEnabled` (false) hides custom-size entry; makeup booking stays off. Data cost: one cart read,
-one preflight, three logistics calls, one initiate, one verify. The TopBar cart badge = sum of units of
+one preflight, three logistics calls, one initiate, one verify. TopBar cart badge = sum of units of
 available lines from `['cart']` when signed in and `cartEnabled`, hidden at 0.
 
 ## States & accessibility
 
 Loading/empty/error/offline; not-approved/out-of-stock; price-changed; no addresses → prompt; invalid
-coupon. Payment states per §Payment flow. One `h1`; pickers labelled; payment status via
-`accessibilityLiveRegion`; ≥44px targets; two-tone focus; 200% text; color never the only cue.
+coupon. Payment states per §Payment flow. One `h1`; pickers labelled; status via `accessibilityLiveRegion`; ≥44px targets; two-tone focus; 200% text; color never the only cue.
 
 ## Test cases (weighted toward payment safety)
 
@@ -139,5 +146,4 @@ coupon. Payment states per §Payment flow. One `h1`; pickers labelled; payment s
 ## Questions (answered)
 
 - Free orders: the staging experiment was **not run**, so a final total of `0` keeps Pay disabled with
-  "Free orders aren't available yet" (logged in `backlog.md`). Unauthenticated verify, picker folding,
-  stock-between-preflight-and-verify are in `backlog.md`.
+  "Free orders aren't available yet" (in `backlog.md`, along with unauthenticated verify and picker folding).
