@@ -4,7 +4,7 @@ import { server } from '@/test-utils/msw/server';
 import { fetchVerifyOutcome, parseVerifyOutcome } from '../verify';
 
 describe('parseVerifyOutcome', () => {
-  it('treats success===true as success for both verify shapes', () => {
+  it('distinguishes first-time success from already-processed', () => {
     expect(
       parseVerifyOutcome(200, {
         success: true,
@@ -16,7 +16,7 @@ describe('parseVerifyOutcome', () => {
         success: true,
         message: 'Payment already processed',
       }),
-    ).toEqual({ kind: 'success' });
+    ).toEqual({ kind: 'already-processed' });
   });
 
   it('never treats a callback URL alone as success', () => {

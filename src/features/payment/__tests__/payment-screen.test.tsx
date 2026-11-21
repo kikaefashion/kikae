@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 
-import { act, render, screen, waitFor } from '@/test-utils/render';
+import { act, fireEvent, render, screen, waitFor } from '@/test-utils/render';
 
+import { markConfirmedReference } from '../confirmed';
 import { PaymentScreen } from '../payment-screen';
 import { fetchVerifyOutcome } from '../verify';
 import { removePendingReference } from '../pending';
@@ -37,7 +38,7 @@ beforeEach(() => {
 });
 
 describe('PaymentScreen', () => {
-  it('shows success only via the verify contract and removes the reference', async () => {
+  it('a callback return verifies once and shows success, removing the reference', async () => {
     mockParams = { reference: 'TX-1' };
     mockVerify.mockResolvedValue({ kind: 'success' });
 
@@ -45,28 +46,58 @@ describe('PaymentScreen', () => {
 
     expect(await screen.findByText('Payment successful')).toBeOnTheScreen();
     expect(screen.getByText(/TX-1/)).toBeOnTheScreen();
+    expect(mockVerify).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(mockRemove).toHaveBeenCalledWith('TX-1'));
   });
 
-  it('shows failed on a terminal failure, with Try again, and removes the reference', async () => {
+  it('failed shows Try again → checkout and never re-verifies', async () => {
     mockParams = { reference: 'TX-1' };
     mockVerify.mockResolvedValue({ kind: 'failed', reason: 'failed' });
 
     await render(<PaymentScreen />);
 
     expect(await screen.findByText('Payment failed')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeOnTheScreen();
+    expect(mockVerify).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(mockRemove).toHaveBeenCalledWith('TX-1'));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(mockReplace).toHaveBeenCalledWith('/checkout');
+    expect(mockVerify).toHaveBeenCalledTimes(1);
   });
 
-  it('a cancelled flow runs exactly one verify and keeps the reference', async () => {
+  it('already processed shows the neutral state, not success', async () => {
+    mockParams = { reference: 'TX-2' };
+    mockVerify.mockResolvedValue({ kind: 'already-processed' });
+
+    await render(<PaymentScreen />);
+
+    expect(
+      await screen.findByText('Payment already processed'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(/check your orders/)).toBeOnTheScreen();
+    expect(screen.getByText(/TX-2/)).toBeOnTheScreen();
+    expect(screen.queryByText('Payment successful')).not.toBeOnTheScreen();
+    await waitFor(() => expect(mockRemove).toHaveBeenCalledWith('TX-2'));
+  });
+
+  it('already processed becomes success only for a session-confirmed reference', async () => {
+    markConfirmedReference('TX-3');
+    mockParams = { reference: 'TX-3' };
+    mockVerify.mockResolvedValue({ kind: 'already-processed' });
+
+    await render(<PaymentScreen />);
+
+    expect(await screen.findByText('Payment successful')).toBeOnTheScreen();
+  });
+
+  it('cancel makes no verify request and keeps the reference', async () => {
     mockParams = { reference: 'TX-1', cancelled: '1' };
-    mockVerify.mockResolvedValue({ kind: 'failed', reason: 'failed' });
 
     await render(<PaymentScreen />);
 
     expect(await screen.findByText('Payment cancelled')).toBeOnTheScreen();
-    expect(mockVerify).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/If you were charged/)).toBeOnTheScreen();
+    expect(mockVerify).not.toHaveBeenCalled();
     expect(mockRemove).not.toHaveBeenCalled();
   });
 

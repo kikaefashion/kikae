@@ -9,6 +9,7 @@ import { isApiError } from '@/api/errors';
  */
 export type VerifyOutcome =
   | { kind: 'success' }
+  | { kind: 'already-processed' }
   | { kind: 'failed'; reason: 'failed' | 'amount-mismatch' }
   | { kind: 'not-found' }
   | { kind: 'pending'; reason: 'server-error' | 'network' | 'unknown-shape' };
@@ -22,7 +23,13 @@ export function parseVerifyOutcome(
   status: number,
   json: unknown,
 ): VerifyOutcome {
-  if (isRecord(json) && json.success === true) return { kind: 'success' };
+  if (isRecord(json) && json.success === true) {
+    // "already processed" is ambiguous (the backend also sets `processed=1` on
+    // "Payment failed"), so it is its own outcome — never first-time success.
+    return json.message === 'Payment already processed'
+      ? { kind: 'already-processed' }
+      : { kind: 'success' };
+  }
   if (status === 404) return { kind: 'not-found' };
   if (status === 400) return { kind: 'failed', reason: 'amount-mismatch' };
   if (status >= 500) return { kind: 'pending', reason: 'server-error' };

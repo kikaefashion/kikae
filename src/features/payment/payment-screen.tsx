@@ -14,6 +14,7 @@ import { Text } from '@/components/ui/text';
 import { TOUCH_TARGET } from '@/components/ui/constants';
 import { APP_TITLE } from '@/config/titles';
 
+import { isConfirmedReference, markConfirmedReference } from './confirmed';
 import { removePendingReference } from './pending';
 import { fetchVerifyOutcome } from './verify';
 
@@ -23,6 +24,7 @@ type PaymentView =
   | { kind: 'failed' }
   | { kind: 'cancelled' }
   | { kind: 'timeout' }
+  | { kind: 'already-processed' }
   | { kind: 'not-found' };
 
 /** Bounded verify schedule: immediate, then 5s, then 15s — never loops forever. */
@@ -34,6 +36,7 @@ const TITLES: Record<PaymentView['kind'], string> = {
   failed: 'Payment failed',
   cancelled: 'Payment cancelled',
   timeout: 'Verifying',
+  'already-processed': 'Payment already processed',
   'not-found': 'Payment not found',
 };
 
@@ -79,10 +82,12 @@ export function PaymentScreen() {
       : null;
   const cancelled = params.cancelled === '1';
 
-  const [view, setView] = useState<PaymentView>(() =>
-    reference ? { kind: 'verifying' } : { kind: 'not-found' },
-  );
-  const [successReference, setSuccessReference] = useState<string | null>(null);
+  const [view, setView] = useState<PaymentView>(() => {
+    if (!reference) return { kind: 'not-found' };
+    if (cancelled) return { kind: 'cancelled' };
+    return { kind: 'verifying' };
+  });
+  const [shownReference, setShownReference] = useState<string | null>(null);
 
   const terminalRef = useRef(false);
   const attemptRef = useRef(0);
@@ -103,15 +108,16 @@ export function PaymentScreen() {
       clearTimers();
       setView(next);
 
-      if (terminal) {
-        // Terminal success/failed/not-found drop the pending reference; cancelled
-        // and timeout keep it for Slice C2 launch recovery.
-        if (reference) await removePendingReference(reference);
-        if (next.kind === 'success') {
-          setSuccessReference(reference);
-          void queryClient.invalidateQueries({ queryKey: queryKeys.cart });
-          scrubReferenceFromUrl();
-        }
+      if (!terminal) return;
+
+      // Terminal outcomes drop the pending reference. Cancelled never reaches
+      // here (it is shown without a verify and keeps the reference for C2).
+      if (reference) await removePendingReference(reference);
+
+      if (next.kind === 'success' || next.kind === 'already-processed') {
+        setShownReference(reference);
+        void queryClient.invalidateQueries({ queryKey: queryKeys.cart });
+        if (next.kind === 'success') scrubReferenceFromUrl();
       }
     },
     [clearTimers, queryClient, reference],
@@ -123,15 +129,22 @@ export function PaymentScreen() {
     if (terminalRef.current) return;
 
     if (outcome.kind === 'success') {
+      markConfirmedReference(reference);
       await finalize({ kind: 'success' }, true);
       return;
     }
-    if (outcome.kind === 'failed') {
-      // A cancelled flow that doesn't resolve stays "cancelled" (kept for C2).
+    if (outcome.kind === 'already-processed') {
+      // Already-processed is success only if this session already confirmed it.
       await finalize(
-        cancelled ? { kind: 'cancelled' } : { kind: 'failed' },
-        !cancelled,
+        isConfirmedReference(reference)
+          ? { kind: 'success' }
+          : { kind: 'already-processed' },
+        true,
       );
+      return;
+    }
+    if (outcome.kind === 'failed') {
+      await finalize({ kind: 'failed' }, true);
       return;
     }
     if (outcome.kind === 'not-found') {
@@ -139,12 +152,7 @@ export function PaymentScreen() {
       return;
     }
 
-    // pending — a cancelled flow performs exactly ONE verify (the user may have
-    // paid); otherwise retry on the bounded schedule, then time out.
-    if (cancelled) {
-      await finalize({ kind: 'cancelled' }, false);
-      return;
-    }
+    // pending — retry on the bounded schedule, then time out.
     if (attemptRef.current >= VERIFY_DELAYS_MS.length) {
       await finalize({ kind: 'timeout' }, false);
       return;
@@ -156,7 +164,7 @@ export function PaymentScreen() {
         runAttemptRef.current();
       }, delay),
     );
-  }, [cancelled, finalize, reference]);
+  }, [finalize, reference]);
 
   useEffect(() => {
     runAttemptRef.current = () => {
@@ -165,19 +173,28 @@ export function PaymentScreen() {
   }, [runAttempt]);
 
   useEffect(() => {
+    if (!reference || cancelled) return;
     // Async verify on mount — setState fires only after the network await.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void runAttempt();
-  }, [runAttempt]);
+  }, [cancelled, reference, runAttempt]);
 
-  const manualRetry = useCallback(async () => {
+  const checkAgain = useCallback(async () => {
     if (!reference) return;
     terminalRef.current = false;
     setView({ kind: 'verifying' });
     const outcome = await fetchVerifyOutcome(reference);
 
     if (outcome.kind === 'success') {
+      markConfirmedReference(reference);
       await finalize({ kind: 'success' }, true);
+    } else if (outcome.kind === 'already-processed') {
+      await finalize(
+        isConfirmedReference(reference)
+          ? { kind: 'success' }
+          : { kind: 'already-processed' },
+        true,
+      );
     } else if (outcome.kind === 'failed') {
       await finalize({ kind: 'failed' }, true);
     } else if (outcome.kind === 'not-found') {
@@ -220,9 +237,9 @@ export function PaymentScreen() {
             <Text variant="headline" color="fg" className="text-center">
               Payment successful
             </Text>
-            {successReference ? (
+            {shownReference ? (
               <Text variant="footnote" color="fg-muted" className="text-center">
-                Reference: {successReference}
+                Reference: {shownReference}
               </Text>
             ) : null}
             <Button
@@ -242,13 +259,15 @@ export function PaymentScreen() {
               Payment failed
             </Text>
             <Text variant="callout" color="fg-muted" className="text-center">
-              We couldn&apos;t confirm your payment. You can try again or return
-              to checkout.
+              We couldn&apos;t confirm your payment. Try again to start a new
+              payment.
             </Text>
-            <Button variant="primary" onPress={() => void manualRetry()}>
+            <Button
+              variant="primary"
+              onPress={() => router.replace('/checkout' as Href)}
+            >
               Try again
             </Button>
-            <OutcomeLink href="/checkout" label="Back to checkout" />
           </View>
         ) : null}
 
@@ -264,9 +283,33 @@ export function PaymentScreen() {
               Payment cancelled
             </Text>
             <Text variant="callout" color="fg-muted" className="text-center">
-              If you paid, we&apos;ll confirm it on your next visit.
+              If you were charged, we&apos;ll check automatically.
             </Text>
             <OutcomeLink href="/checkout" label="Back to checkout" />
+          </View>
+        ) : null}
+
+        {view.kind === 'already-processed' ? (
+          <View className="items-center gap-12">
+            <Icon
+              name="information-circle"
+              size={32}
+              color="icon"
+              aria-hidden
+            />
+            <Text variant="headline" color="fg" className="text-center">
+              Payment already processed
+            </Text>
+            <Text variant="callout" color="fg-muted" className="text-center">
+              This payment was already processed. If you didn&apos;t see a
+              confirmation, check your orders
+            </Text>
+            {shownReference ? (
+              <Text variant="footnote" color="fg-muted" className="text-center">
+                Reference: {shownReference}
+              </Text>
+            ) : null}
+            <OutcomeLink href="/" label="Go home" />
           </View>
         ) : null}
 
@@ -284,7 +327,7 @@ export function PaymentScreen() {
             <Text variant="callout" color="fg-muted" className="text-center">
               We couldn&apos;t confirm your payment yet.
             </Text>
-            <Button variant="primary" onPress={() => void manualRetry()}>
+            <Button variant="primary" onPress={() => void checkAgain()}>
               Check again
             </Button>
           </View>
