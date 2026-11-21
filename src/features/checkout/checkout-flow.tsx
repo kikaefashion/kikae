@@ -16,8 +16,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { useDesktopLayout } from '@/utils/layout';
 
+import { PayButton } from '@/features/payment/pay-button';
+import type { InitiateSpec } from '@/features/payment/initiate';
+
 import { AddressForm, type AddressFormValues } from './address-form';
-import { deliveryPayReason } from './delivery';
 import { DeliverySection } from './delivery-section';
 import { OrderSummary } from './order-summary';
 import { formatAddressPhone, preselectDefaultAddress } from './selectors';
@@ -264,6 +266,8 @@ export interface CheckoutFlowProps {
   items: ReactNode;
   /** Builds the `/getPayment` products for a chosen delivery area. */
   buildProducts: (areaId: string | number) => PaymentProductInput[];
+  /** What `/payments/initiate` sends — ids only, never totals. */
+  initiate: InitiateSpec;
 }
 
 /**
@@ -271,7 +275,11 @@ export interface CheckoutFlowProps {
  * the disabled Pay button. Addresses live only in the in-memory query cache —
  * never in the URL.
  */
-export function CheckoutFlow({ items, buildProducts }: CheckoutFlowProps) {
+export function CheckoutFlow({
+  items,
+  buildProducts,
+  initiate,
+}: CheckoutFlowProps) {
   const user = useCurrentUser();
   const [selectedAddressId, setSelectedAddressId] = useState<
     string | number | null
@@ -293,9 +301,20 @@ export function CheckoutFlow({ items, buildProducts }: CheckoutFlowProps) {
   if (user.isLoading) return <FlowSkeleton />;
   if (user.isError) return <ErrorState onRetry={() => void user.refetch()} />;
 
-  const payReason = deliveryPayReason(
-    selectedAddress !== null,
-    areaId !== null,
+  const preflightFresh =
+    quote.data !== undefined &&
+    !quote.isLoading &&
+    !quote.isFetching &&
+    !quote.isError;
+
+  const pay = (
+    <PayButton
+      address={selectedAddress}
+      logistic={logistic}
+      initiate={initiate}
+      finalTotal={quote.data?.final_total ?? null}
+      preflightFresh={preflightFresh}
+    />
   );
 
   const summary = (
@@ -305,11 +324,11 @@ export function CheckoutFlow({ items, buildProducts }: CheckoutFlowProps) {
       isFetching={quote.isFetching}
       isError={quote.isError}
       onRetry={() => void quote.refetch()}
-      payReason={payReason}
       awaitingDelivery={areaId === null}
       variant={isDesktop ? 'card' : 'bar'}
       collapsed={!summaryExpanded}
       onToggle={() => setSummaryExpanded((value) => !value)}
+      pay={pay}
     />
   );
 

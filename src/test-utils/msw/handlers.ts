@@ -5,10 +5,7 @@ import type { CurrentUser } from '@/api/endpoints/current-user';
 import type { Banner } from '@/api/endpoints/banners';
 import type { CartLine } from '@/api/endpoints/cart';
 import type { Address, State } from '@/api/endpoints/address';
-import type {
-  LogisticOption,
-  LogisticState,
-} from '@/api/endpoints/delivery';
+import type { LogisticOption, LogisticState } from '@/api/endpoints/delivery';
 import type { PaymentQuote } from '@/api/endpoints/payment-quote';
 import type { Category, HomeData, Product } from '@/api/endpoints/home';
 import type { ProductDetail } from '@/api/endpoints/product';
@@ -337,7 +334,10 @@ export const productDetail: ProductDetail = {
   thrift: null,
   description: 'nothing special',
   media: [{ url: 'profile-pic/4wVdoWCrqS2PmgGlZoie9Xp7F16imsbirYhVuZgf.webp' }],
-  sizes: [{ id: 1, size: 'S' }, { id: 2, size: 'M' }],
+  sizes: [
+    { id: 1, size: 'S' },
+    { id: 2, size: 'M' },
+  ],
   colours: [{ id: 3, name: 'Red' }],
   ratings: [{ rating: 5 }],
   store: {
@@ -363,7 +363,10 @@ export const normalProduct: ProductDetail = {
   thrift: true,
   description: 'A hand-dyed ankara maxi dress, made in Lagos.',
   media: [{ url: 'profile-pic/dress.webp' }],
-  sizes: [{ id: 1, size: 'S' }, { id: 2, size: 'M' }],
+  sizes: [
+    { id: 1, size: 'S' },
+    { id: 2, size: 'M' },
+  ],
   colours: [{ id: 3, name: 'Red' }],
   ratings: [{ rating: 5 }],
   store: { id: 'store-1', name: 'Ada Threads', logo: 'profile-pic/logo.webp' },
@@ -400,7 +403,10 @@ export const cartLine: CartLine = {
     isMakeup: false,
     thrift: false,
     media: [{ url: 'profile-pic/product-243.webp' }],
-    sizes: [{ id: 424, size: '42' }, { id: 425, size: '30' }],
+    sizes: [
+      { id: 424, size: '42' },
+      { id: 425, size: '30' },
+    ],
     colours: [{ id: 476, name: 'Black' }],
   },
 };
@@ -425,8 +431,9 @@ export const updateCartSuccess = http.post(`${API_URL}/updateCart`, () =>
   }),
 );
 
-export const removeFromCartSuccess = http.post(`${API_URL}/removeFromCart`, () =>
-  HttpResponse.json({ status: true, message: 'ok' }),
+export const removeFromCartSuccess = http.post(
+  `${API_URL}/removeFromCart`,
+  () => HttpResponse.json({ status: true, message: 'ok' }),
 );
 
 export const getStatesSuccess = http.get(`${API_URL}/getStates`, () =>
@@ -475,6 +482,74 @@ export const getLogisticsSuccess = http.post(
 
 export const getPaymentQuoteSuccess = http.post(`${API_URL}/getPayment`, () =>
   HttpResponse.json(paymentQuote),
+);
+
+export const initiatePaymentSuccess = http.post(
+  `${API_URL}/payments/initiate`,
+  () =>
+    HttpResponse.json({
+      status: true,
+      authorization_url: 'https://checkout.paystack.com/test-token',
+      reference: 'TX-TESTREFERENCE',
+      payment_id: 1,
+      amount_expected: 14000,
+      callback_url: null,
+    }),
+);
+
+export const initiatePaymentServerError = http.post(
+  `${API_URL}/payments/initiate`,
+  () =>
+    HttpResponse.json(
+      { status: false, message: 'Paystack initialization failed.' },
+      { status: 500 },
+    ),
+);
+
+export const verifyPaymentSuccess = http.get(
+  `${API_URL}/payments/verify/:reference`,
+  () =>
+    HttpResponse.json({
+      success: true,
+      message: 'Payment verified successfully',
+    }),
+);
+
+export const verifyPaymentFailed = http.get(
+  `${API_URL}/payments/verify/:reference`,
+  () => HttpResponse.json({ success: false, message: 'Payment failed' }),
+);
+
+export const verifyPaymentAmountMismatch = http.get(
+  `${API_URL}/payments/verify/:reference`,
+  () =>
+    HttpResponse.json(
+      { success: false, message: 'Amount mismatch' },
+      { status: 400 },
+    ),
+);
+
+export const verifyPaymentNotFound = http.get(
+  `${API_URL}/payments/verify/:reference`,
+  () =>
+    HttpResponse.json(
+      { success: false, message: 'Payment not found' },
+      { status: 404 },
+    ),
+);
+
+export const verifyPaymentServerError = http.get(
+  `${API_URL}/payments/verify/:reference`,
+  () =>
+    HttpResponse.json(
+      { success: false, message: 'Payment verification failed' },
+      { status: 500 },
+    ),
+);
+
+export const verifyPaymentUnknownShape = http.get(
+  `${API_URL}/payments/verify/:reference`,
+  () => HttpResponse.json({ data: 'unexpected shape' }),
 );
 
 const productEnvelope = (data: unknown) =>

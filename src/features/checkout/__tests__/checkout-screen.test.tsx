@@ -150,19 +150,14 @@ describe('CheckoutScreen', () => {
     expect(screen.getByText('Choose an address')).toBeOnTheScreen();
   });
 
-  it('renders server totals verbatim and never calls payments/initiate', async () => {
+  it('renders server totals verbatim and enables Pay', async () => {
     setSession({ token: 't', userId: 1 });
-    const initiate = jest.fn();
     server.use(
       getCart([cartLine]),
       getLogisticStatesSuccess,
       getAreasSuccess,
       getLogisticsSuccess,
       getPaymentQuoteSuccess,
-      http.post(`${API_URL}/payments/initiate`, async () => {
-        initiate();
-        return HttpResponse.json({ status: true });
-      }),
     );
 
     await render(<CheckoutScreen />);
@@ -178,7 +173,6 @@ describe('CheckoutScreen', () => {
     );
 
     expect(await screen.findByText('₦14,000')).toBeOnTheScreen();
-    expect(screen.getByText("Payment isn't available yet")).toBeOnTheScreen();
 
     await fireEvent.press(
       screen.getByRole('button', { name: 'Show order details' }),
@@ -192,8 +186,10 @@ describe('CheckoutScreen', () => {
       screen.getByText('Coupon applied! You saved ₦600'),
     ).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Pay' }));
-    expect(initiate).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('button', { name: 'Pay ₦14,000' }).props
+        .accessibilityState,
+    ).toMatchObject({ disabled: false });
     expect(mockPush).not.toHaveBeenCalled();
     expect(mockReplace).not.toHaveBeenCalled();
   });

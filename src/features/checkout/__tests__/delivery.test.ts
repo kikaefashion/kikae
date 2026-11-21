@@ -1,8 +1,4 @@
-import {
-  buildBuyNowProducts,
-  buildCartProducts,
-  deliveryPayReason,
-} from '../delivery';
+import { buildBuyNowProducts, buildCartProducts } from '../delivery';
 
 describe('buildCartProducts', () => {
   it('maps included lines to preflight products with area_id', () => {
@@ -26,13 +22,5 @@ describe('buildBuyNowProducts', () => {
     expect(buildBuyNowProducts({ id: 2 }, 11)).toEqual([
       { product_id: 2, units: 1, area_id: 11 },
     ]);
-  });
-});
-
-describe('deliveryPayReason', () => {
-  it('orders the reasons: address, then area, then unavailable', () => {
-    expect(deliveryPayReason(false, false)).toBe('Choose an address');
-    expect(deliveryPayReason(true, false)).toBe('Choose a delivery area');
-    expect(deliveryPayReason(true, true)).toBe("Payment isn't available yet");
   });
 });

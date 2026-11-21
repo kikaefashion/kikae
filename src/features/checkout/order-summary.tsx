@@ -1,8 +1,8 @@
+import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { PaymentQuote } from '@/api/endpoints/payment-quote';
-import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { InlineBanner } from '@/components/ui/inline-banner';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -83,7 +83,6 @@ export interface OrderSummaryProps {
   isFetching: boolean;
   isError: boolean;
   onRetry: () => void;
-  payReason: string;
   /**
    * True while the state/area/delivery-service chain is incomplete. Totals are
    * simply not requestable yet, so show a prompt instead of a load error.
@@ -93,6 +92,8 @@ export interface OrderSummaryProps {
   variant: 'card' | 'bar';
   collapsed?: boolean;
   onToggle?: () => void;
+  /** The Pay action (renders its own disabled reason and label). */
+  pay: ReactNode;
 }
 
 /**
@@ -105,11 +106,11 @@ export function OrderSummary({
   isFetching,
   isError,
   onRetry,
-  payReason,
   awaitingDelivery,
   variant,
   collapsed = false,
   onToggle,
+  pay,
 }: OrderSummaryProps) {
   const insets = useSafeAreaInsets();
   const isBar = variant === 'bar';
@@ -191,14 +192,7 @@ export function OrderSummary({
         )
       ) : null}
 
-      <View className="gap-8">
-        <Button variant="primary" size="lg" disabled>
-          Pay
-        </Button>
-        <Text variant="footnote" color="fg-muted" className="text-center">
-          {payReason}
-        </Text>
-      </View>
+      <View className="gap-8">{pay}</View>
     </View>
   );
 }

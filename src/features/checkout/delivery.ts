@@ -19,13 +19,3 @@ export function buildBuyNowProducts(
 ): PaymentProductInput[] {
   return [{ product_id: product.id, units: 1, area_id: areaId }];
 }
-
-/** Why the (Slice B) Pay button is disabled. */
-export function deliveryPayReason(
-  hasAddress: boolean,
-  hasArea: boolean,
-): string {
-  if (!hasAddress) return 'Choose an address';
-  if (!hasArea) return 'Choose a delivery area';
-  return "Payment isn't available yet";
-}

@@ -15,7 +15,7 @@ import { Text } from '@/components/ui/text';
 import { TOUCH_TARGET } from '@/components/ui/constants';
 import { PAGE_TITLES } from '@/config/titles';
 import { requireAuth } from '@/features/auth/require-auth';
-import { isAvailableLine } from '@/features/cart/selectors';
+import { isAvailableLine, checkoutIds } from '@/features/cart/selectors';
 import { useSessionStatus, useUserId } from '@/session/session-store';
 
 import { CheckoutFlow } from './checkout-flow';
@@ -35,7 +35,12 @@ function CheckoutSkeleton() {
 function CheckoutError({ title, hint }: { title: string; hint: string }) {
   return (
     <View className="flex-1 items-center justify-center gap-12 px-16 py-32">
-      <Icon name="alert-circle-outline" size={32} color="icon-muted" aria-hidden />
+      <Icon
+        name="alert-circle-outline"
+        size={32}
+        color="icon-muted"
+        aria-hidden
+      />
       <Text variant="headline" color="fg" className="text-center">
         {title}
       </Text>
@@ -48,7 +53,12 @@ function CheckoutError({ title, hint }: { title: string; hint: string }) {
           className="justify-center px-8"
           style={{ minHeight: TOUCH_TARGET }}
         >
-          <Text variant="callout" color="fg" weight="medium" className="underline">
+          <Text
+            variant="callout"
+            color="fg"
+            weight="medium"
+            className="underline"
+          >
             Go home
           </Text>
         </Pressable>
@@ -74,7 +84,12 @@ function CartItemsSummary({
           key={String(line.id)}
           className="flex-row items-center gap-8 rounded-lg border border-line bg-surface p-12"
         >
-          <Text variant="subhead" color="fg" numberOfLines={2} className="flex-1">
+          <Text
+            variant="subhead"
+            color="fg"
+            numberOfLines={2}
+            className="flex-1"
+          >
             {line.product.name}
           </Text>
           <Text variant="callout" color="fg-muted">
@@ -129,8 +144,11 @@ function CartCheckout() {
 
   return (
     <CheckoutFlow
-      items={<CartItemsSummary lines={included} excludedCount={excludedCount} />}
+      items={
+        <CartItemsSummary lines={included} excludedCount={excludedCount} />
+      }
       buildProducts={(areaId) => buildCartProducts(included, areaId)}
+      initiate={{ kind: 'cart', cartIds: checkoutIds(included) }}
     />
   );
 }
@@ -169,6 +187,7 @@ function BuyNowCheckout({
     <CheckoutFlow
       items={<BuyNowItemSummary product={data} />}
       buildProducts={(areaId) => buildBuyNowProducts(data, areaId)}
+      initiate={{ kind: 'buyNow', productId: data.id, units: 1 }}
     />
   );
 }
@@ -217,4 +236,3 @@ export function CheckoutScreen() {
     </View>
   );
 }
-
