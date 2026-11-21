@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { Link, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -11,6 +11,7 @@ import { InlineBanner } from '@/components/ui/inline-banner';
 import { Loading } from '@/components/ui/loading';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { Text } from '@/components/ui/text';
+import { TOUCH_TARGET } from '@/components/ui/constants';
 import { APP_TITLE } from '@/config/titles';
 
 import { removePendingReference } from './pending';
@@ -47,15 +48,20 @@ function scrubReferenceFromUrl(): void {
 function OutcomeLink({ href, label }: { href: Href; label: string }) {
   return (
     <Link href={href} asChild>
-      <Text
-        variant="callout"
-        color="fg"
-        weight="medium"
-        className="underline"
+      <Pressable
         accessibilityRole="link"
+        className="justify-center px-8"
+        style={{ minHeight: TOUCH_TARGET }}
       >
-        {label}
-      </Text>
+        <Text
+          variant="callout"
+          color="fg"
+          weight="medium"
+          className="underline"
+        >
+          {label}
+        </Text>
+      </Pressable>
     </Link>
   );
 }
