@@ -56,12 +56,11 @@ extra_pickup_increment`; extra weight = `floor(weight_kg − 20) × extra_weight
 `POST {api}/payments/initiate` (auth) → `{status:true, authorization_url, reference, payment_id,
 amount_expected, callback_url}` (`PaymentController.php:441-449`); the client uses only
 `authorization_url` + `reference`. Failures: 400 `{message}`, 500 `{status:false,message}`. Exact body —
-ids + address only, **never a total** (old `initiatePayment.ts:36-50`):
-
-- cart mode: `{callback_url, cart_ids, delivery_address, coupon_code, area_id, phone_number, city,
-state}` — `cart_ids` = non-excluded line ids; `area_id` = logistic `area_id`; `city` = delivery
-  **area** name; `state` = delivery **state** name (`OrderConfirmation.tsx:114-125`).
-- buyNow mode: `products:[{product_id, units:1, area_id}]` in place of `cart_ids`.
+ids + address only, **never a total** (old `initiatePayment.ts:36-50`): cart mode sends
+`{callback_url, cart_ids, delivery_address, coupon_code, area_id, phone_number, city, state}` where
+`cart_ids` = non-excluded line ids, `area_id` = logistic `area_id`, `city` = the delivery **area** name,
+`state` = the delivery **state** name (`OrderConfirmation.tsx:114-125`); buyNow mode sends
+`products:[{product_id, units:1, area_id}]` instead of `cart_ids`.
 
 `callback_url` = `<origin>/payment` (the bare `/payment` page). Web: `window.location.origin +
 '/payment'`; native: `Constants.expoConfig.extra.apiBaseUrl + '/payment'` (app.config.ts per-env
@@ -78,14 +77,7 @@ computes a total. `/storeTransaction` does not exist — orders are created insi
 `initiate → open Paystack (test mode only) → return → verify/{reference}`. Persist `reference`
 **before** opening Paystack (native SecureStore / web localStorage; references only, 24h expiry). The
 callback only **triggers** verify, never proves success. Verify `GET {api}/payments/verify/{reference}`
-(success is `success===true` only):
-
-- success — 200 `{success:true}`: first-time (`PaymentController.php:1253-1259`) or already-processed
-  (`:476-481`).
-- failed — 200 `{success:false,message:"Payment failed"}` (`:512`), terminal.
-- amount mismatch — 400 `{success:false,message:"Amount mismatch"}` (`:518`), terminal.
-- unknown reference — 404 `{success:false,message:"Payment not found"}` (`:461`) → not-found.
-- server error — 500 (`:492,497,502,1264`), retryable. Any other shape → "pending", never success.
+(success is `success===true` only): success = 200 `{success:true}` (first-time `PaymentController.php:1253-1259`, or already-processed `:476-481`); failed = 200 `{success:false,message:"Payment failed"}` (`:512`, terminal); amount mismatch = 400 (`:518`, terminal); unknown reference = 404 (`:461`) → not-found; server error = 500 (`:492,497,502,1264`, retryable); any other shape → "pending", never success.
 
 States: `idle → initiating → pending` (Paystack open) `→ verifying → success | failed | cancelled |
 timeout`. Terminal: success, failed, cancelled, timeout; success + terminal failed remove the reference,
