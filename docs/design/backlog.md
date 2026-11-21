@@ -76,8 +76,15 @@ store.balance − unsettledAmount`). See `docs/backend-findings.md` (Backlog che
 - **Server-initiated payment recovery** — **superseded**: web stores the pending reference list in
   `localStorage` (references only, never tokens or amounts) and native uses SecureStore; no `tx_ref`
   server session is needed. `/payments/verify/{reference}` stays the idempotent recovery anchor.
-- **Unauthenticated `/payments/verify/{reference}`** — accepted for now (the reference is the
-  secret); revisit scoping by `user_id` later.
+- **Unauthenticated `/payments/verify/{reference}`** — accepted for now; the reference is a bearer
+  secret, so **never log it** (or `authorization_url`); revisit scoping by `user_id` later.
+- **Server-side stock check at initiate** — `/payments/initiate` only re-checks stock for `cart_ids`
+  (`PaymentController.php:164-174`); the `products[]` path is not stock-checked. Verify still decrements.
+- **Payment history screen** — a per-user order/payment list (reuse `/getUserOrders` once authenticated).
+- **Webhooks as the real source of truth** — verification is client-triggered today; a Paystack webhook
+  should confirm payment independently of the client redirect.
+- **Free orders** — the zero-amount experiment was not run, so a final total of `0` keeps Pay disabled
+  with "Free orders aren't available yet" until the experiment settles the server flow.
 - **Fold the delivery pickers** — consider one `/getPayment` payload (state→area→logistic) to cut
   round-trips.
 - **Stock running out between preflight and verify** — ask the backend how mid-flow stock loss is
