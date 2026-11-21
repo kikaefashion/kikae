@@ -69,7 +69,12 @@ describe('CheckoutScreen', () => {
     const excluded = {
       ...cartLine,
       id: 739,
-      product: { ...cartLine.product, id: 245, name: 'Makeup service', isMakeup: true },
+      product: {
+        ...cartLine.product,
+        id: 245,
+        name: 'Makeup service',
+        isMakeup: true,
+      },
     };
     server.use(getCart([cartLine, excluded]), getLogisticStatesSuccess);
 
@@ -93,12 +98,33 @@ describe('CheckoutScreen', () => {
     ).toMatchObject({ disabled: true });
     expect(screen.getByText('Choose a delivery area')).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('radio', { name: /2 Example Road/ }));
+    await fireEvent.press(
+      screen.getByRole('radio', { name: /2 Example Road/ }),
+    );
     expect(
-      screen.getByRole('radio', { name: /2 Example Road/ }).props.accessibilityState,
+      screen.getByRole('radio', { name: /2 Example Road/ }).props
+        .accessibilityState,
     ).toMatchObject({ checked: true });
     expect(mockPush).not.toHaveBeenCalled();
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('prompts for delivery details instead of an error before a service is chosen', async () => {
+    setSession({ token: 't', userId: 1 });
+    server.use(getCart([cartLine]), getLogisticStatesSuccess);
+
+    await render(<CheckoutScreen />);
+
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Show order details' }),
+    );
+
+    expect(
+      await screen.findByText(
+        'Select your state, area and delivery service to see your order summary',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText("Couldn't load totals")).not.toBeOnTheScreen();
   });
 
   it('disables Pay with "Choose an address" when there are no addresses', async () => {
@@ -147,7 +173,9 @@ describe('CheckoutScreen', () => {
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Delivery service' }),
     );
-    await fireEvent.press(screen.getByRole('radio', { name: /Kikae Logistics/ }));
+    await fireEvent.press(
+      screen.getByRole('radio', { name: /Kikae Logistics/ }),
+    );
 
     expect(await screen.findByText('₦14,000')).toBeOnTheScreen();
     expect(screen.getByText("Payment isn't available yet")).toBeOnTheScreen();
@@ -160,7 +188,9 @@ describe('CheckoutScreen', () => {
     expect(screen.getByText('₦500')).toBeOnTheScreen();
     expect(screen.getByText('₦100')).toBeOnTheScreen();
     expect(screen.getByText('₦-600')).toBeOnTheScreen();
-    expect(screen.getByText('Coupon applied! You saved ₦600')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Coupon applied! You saved ₦600'),
+    ).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Pay' }));
     expect(initiate).not.toHaveBeenCalled();
@@ -178,7 +208,13 @@ describe('CheckoutScreen', () => {
   });
 
   it('redirects a guest to login preserving the buyNow query string', async () => {
-    mockParams = { mode: 'buyNow', product: '2', size: '4', color: '5', units: '1' };
+    mockParams = {
+      mode: 'buyNow',
+      product: '2',
+      size: '4',
+      color: '5',
+      units: '1',
+    };
 
     await render(<CheckoutScreen />);
 
@@ -191,13 +227,21 @@ describe('CheckoutScreen', () => {
 
   it('rejects a buyNow intent for a non-free product', async () => {
     setSession({ token: 't', userId: 1 });
-    mockParams = { mode: 'buyNow', product: '1', size: '0', color: '0', units: '1' };
+    mockParams = {
+      mode: 'buyNow',
+      product: '1',
+      size: '0',
+      color: '0',
+      units: '1',
+    };
     server.use(getProduct(normalProduct));
 
     await render(<CheckoutScreen />);
 
     expect(await screen.findByText('Checkout unavailable')).toBeOnTheScreen();
-    expect(screen.getByText("This item can't be checked out.")).toBeOnTheScreen();
+    expect(
+      screen.getByText("This item can't be checked out."),
+    ).toBeOnTheScreen();
     expect(screen.getByRole('link', { name: 'Go home' })).toBeOnTheScreen();
   });
 
@@ -219,7 +263,13 @@ describe('CheckoutScreen', () => {
 
   it('shows an error state for an invalid intent', async () => {
     setSession({ token: 't', userId: 1 });
-    mockParams = { mode: 'buyNow', product: 'x', size: '0', color: '0', units: '1' };
+    mockParams = {
+      mode: 'buyNow',
+      product: 'x',
+      size: '0',
+      color: '0',
+      units: '1',
+    };
 
     await render(<CheckoutScreen />);
 
@@ -229,4 +279,3 @@ describe('CheckoutScreen', () => {
     ).toBeOnTheScreen();
   });
 });
-

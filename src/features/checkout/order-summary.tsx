@@ -10,13 +10,7 @@ import { Text } from '@/components/ui/text';
 import { TOUCH_TARGET } from '@/components/ui/constants';
 import { formatNaira } from '@/utils/format-naira';
 
-function MoneyLine({
-  label,
-  amount,
-}: {
-  label: string;
-  amount: number;
-}) {
+function MoneyLine({ label, amount }: { label: string; amount: number }) {
   return (
     <View className="flex-row items-center justify-between">
       <Text variant="callout" color="fg-muted">
@@ -90,6 +84,11 @@ export interface OrderSummaryProps {
   isError: boolean;
   onRetry: () => void;
   payReason: string;
+  /**
+   * True while the state/area/delivery-service chain is incomplete. Totals are
+   * simply not requestable yet, so show a prompt instead of a load error.
+   */
+  awaitingDelivery: boolean;
   /** `card` for the desktop sticky column; `bar` for the phone bottom bar. */
   variant: 'card' | 'bar';
   collapsed?: boolean;
@@ -107,6 +106,7 @@ export function OrderSummary({
   isError,
   onRetry,
   payReason,
+  awaitingDelivery,
   variant,
   collapsed = false,
   onToggle,
@@ -128,7 +128,9 @@ export function OrderSummary({
       {isBar ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={collapsed ? 'Show order details' : 'Hide order details'}
+          accessibilityLabel={
+            collapsed ? 'Show order details' : 'Hide order details'
+          }
           accessibilityState={{ expanded: !collapsed }}
           onPress={onToggle}
           className="flex-row items-center justify-between"
@@ -168,6 +170,13 @@ export function OrderSummary({
               isFetching={isFetching}
               isError={isError}
               onRetry={onRetry}
+            />
+          </View>
+        ) : awaitingDelivery ? (
+          <View className="py-8">
+            <InlineBanner
+              status="info"
+              label="Select your state, area and delivery service to see your order summary"
             />
           </View>
         ) : (

@@ -55,7 +55,9 @@ function AddressCard({
   onDelete: () => void;
 }) {
   const name = `${address.fname ?? ''} ${address.lname ?? ''}`.trim();
-  const location = [address.city, address.state?.name].filter(Boolean).join(', ');
+  const location = [address.city, address.state?.name]
+    .filter(Boolean)
+    .join(', ');
 
   return (
     <View className="flex-row items-start gap-8 rounded-lg border border-line bg-surface p-12">
@@ -83,7 +85,11 @@ function AddressCard({
         </View>
       </Pressable>
       <View className="flex-row gap-4">
-        <IconButton icon="create-outline" label={`Edit ${name}`} onPress={onEdit} />
+        <IconButton
+          icon="create-outline"
+          label={`Edit ${name}`}
+          onPress={onEdit}
+        />
         <IconButton
           icon="trash-outline"
           label={`Delete ${name}`}
@@ -192,7 +198,11 @@ function AddressSection({
         <Text variant="title-3" color="fg">
           Delivery address
         </Text>
-        <Button variant="text" size="sm" onPress={() => setForm({ mode: 'add' })}>
+        <Button
+          variant="text"
+          size="sm"
+          onPress={() => setForm({ mode: 'add' })}
+        >
           Add
         </Button>
       </View>
@@ -239,7 +249,6 @@ function AddressSection({
   );
 }
 
-
 function FlowSkeleton() {
   return (
     <View className="gap-12 p-16">
@@ -264,9 +273,9 @@ export interface CheckoutFlowProps {
  */
 export function CheckoutFlow({ items, buildProducts }: CheckoutFlowProps) {
   const user = useCurrentUser();
-  const [selectedAddressId, setSelectedAddressId] = useState<string | number | null>(
-    null,
-  );
+  const [selectedAddressId, setSelectedAddressId] = useState<
+    string | number | null
+  >(null);
   const [logistic, setLogistic] = useState<LogisticOption | null>(null);
   const [summaryExpanded, setSummaryExpanded] = useState(false);
   const isDesktop = useDesktopLayout();
@@ -284,7 +293,10 @@ export function CheckoutFlow({ items, buildProducts }: CheckoutFlowProps) {
   if (user.isLoading) return <FlowSkeleton />;
   if (user.isError) return <ErrorState onRetry={() => void user.refetch()} />;
 
-  const payReason = deliveryPayReason(selectedAddress !== null, areaId !== null);
+  const payReason = deliveryPayReason(
+    selectedAddress !== null,
+    areaId !== null,
+  );
 
   const summary = (
     <OrderSummary
@@ -294,6 +306,7 @@ export function CheckoutFlow({ items, buildProducts }: CheckoutFlowProps) {
       isError={quote.isError}
       onRetry={() => void quote.refetch()}
       payReason={payReason}
+      awaitingDelivery={areaId === null}
       variant={isDesktop ? 'card' : 'bar'}
       collapsed={!summaryExpanded}
       onToggle={() => setSummaryExpanded((value) => !value)}
@@ -343,4 +356,3 @@ export function CheckoutFlow({ items, buildProducts }: CheckoutFlowProps) {
     </View>
   );
 }
-
