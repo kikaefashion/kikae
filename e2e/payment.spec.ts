@@ -13,7 +13,7 @@ async function signIn(context: BrowserContext) {
 }
 
 test.describe('payment', () => {
-  test('pay, return with a reference, see success', async ({
+  test('pay, return with a reference, see a neutral confirmation', async ({
     page,
     context,
   }) => {
@@ -38,7 +38,7 @@ test.describe('payment', () => {
           reference: 'TX-E2E',
           payment_id: 1,
           amount_expected: 14000,
-          callback_url: null,
+          callback_url: 'http://localhost:8091/payment',
         }),
       });
     });
@@ -54,16 +54,8 @@ test.describe('payment', () => {
       });
     });
 
-    await page.route(`${API_URL}/payments/verify/TX-E2E`, async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          success: true,
-          message: 'Payment verified successfully',
-        }),
-      });
-    });
+    // The app never verifies after the redirect: any unmocked request to a
+    // dummy host throws (see support/backend.ts).
 
     await page.goto('/checkout');
     await page.getByRole('button', { name: 'Area' }).click();
@@ -72,23 +64,16 @@ test.describe('payment', () => {
     await page.getByRole('radio', { name: /Kikae Logistics/ }).click();
 
     await page.getByRole('button', { name: 'Pay ₦14,000' }).click();
-    await expect(page.getByText('Payment successful')).toBeVisible();
-    await expect(page.getByText(/TX-E2E/)).toBeVisible();
+    await expect(page.getByText("We're confirming your payment")).toBeVisible();
+    await expect(page.getByText(/success/i)).toHaveCount(0);
   });
 
   test('an abandoned return shows cancelled', async ({ page, context }) => {
     await mockBackend(page, 'success');
     await signIn(context);
 
-    await page.route(`${API_URL}/payments/verify/TX-E2E`, async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ success: false, message: 'Payment failed' }),
-      });
-    });
-
     await page.goto('/payment?reference=TX-E2E&cancelled=1');
     await expect(page.getByText('Payment cancelled')).toBeVisible();
   });
 });
+

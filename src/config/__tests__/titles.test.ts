@@ -30,6 +30,8 @@ describe('document titles', () => {
       notifications: 'Notifications',
       stores: 'Stores',
       freebies: 'Freebies',
+      orders: 'Orders',
+      support: 'Contact support',
       designSystem: 'Design system',
     });
   });

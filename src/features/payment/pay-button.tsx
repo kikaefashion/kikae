@@ -11,7 +11,6 @@ import { formatNaira } from '@/utils/format-naira';
 import { buildCallbackUrl } from './callback-url';
 import { fetchInitiatePayment, type InitiateSpec } from './initiate';
 import { openPaystack } from './open-paystack';
-import { addPendingReference } from './pending';
 
 export type PayDisabledReason =
   'choose-address' | 'choose-area' | 'totals-unavailable' | 'free';
@@ -50,9 +49,9 @@ export interface PayButtonProps {
 }
 
 /**
- * Initiates payment: persists the reference BEFORE opening Paystack, then opens
- * the authorization_url. A synchronous in-flight ref + disabled button means a
- * double tap sends exactly one initiate.
+ * Initiates payment, then opens the authorization_url. A synchronous in-flight
+ * ref + disabled button means a double tap sends exactly one initiate. The app
+ * never verifies — the backend owns verification.
  */
 export function PayButton({
   address,
@@ -91,9 +90,7 @@ export function PayButton({
         couponCode,
         callbackUrl: buildCallbackUrl(),
       });
-      // Persist the reference before opening Paystack (never log it).
-      await addPendingReference(result.reference);
-      openPaystack(result.authorizationUrl, result.reference);
+      openPaystack(result.authorizationUrl, result.reference, result.callbackUrl);
     } catch {
       setError("Couldn't start payment. Please try again.");
     } finally {

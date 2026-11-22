@@ -493,7 +493,7 @@ export const initiatePaymentSuccess = http.post(
       reference: 'TX-TESTREFERENCE',
       payment_id: 1,
       amount_expected: 14000,
-      callback_url: null,
+      callback_url: 'https://www.kikae.com.ng/payment',
     }),
 );
 
@@ -504,52 +504,6 @@ export const initiatePaymentServerError = http.post(
       { status: false, message: 'Paystack initialization failed.' },
       { status: 500 },
     ),
-);
-
-export const verifyPaymentSuccess = http.get(
-  `${API_URL}/payments/verify/:reference`,
-  () =>
-    HttpResponse.json({
-      success: true,
-      message: 'Payment verified successfully',
-    }),
-);
-
-export const verifyPaymentFailed = http.get(
-  `${API_URL}/payments/verify/:reference`,
-  () => HttpResponse.json({ success: false, message: 'Payment failed' }),
-);
-
-export const verifyPaymentAmountMismatch = http.get(
-  `${API_URL}/payments/verify/:reference`,
-  () =>
-    HttpResponse.json(
-      { success: false, message: 'Amount mismatch' },
-      { status: 400 },
-    ),
-);
-
-export const verifyPaymentNotFound = http.get(
-  `${API_URL}/payments/verify/:reference`,
-  () =>
-    HttpResponse.json(
-      { success: false, message: 'Payment not found' },
-      { status: 404 },
-    ),
-);
-
-export const verifyPaymentServerError = http.get(
-  `${API_URL}/payments/verify/:reference`,
-  () =>
-    HttpResponse.json(
-      { success: false, message: 'Payment verification failed' },
-      { status: 500 },
-    ),
-);
-
-export const verifyPaymentUnknownShape = http.get(
-  `${API_URL}/payments/verify/:reference`,
-  () => HttpResponse.json({ data: 'unexpected shape' }),
 );
 
 const productEnvelope = (data: unknown) =>

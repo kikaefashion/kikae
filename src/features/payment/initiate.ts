@@ -26,12 +26,17 @@ export interface InitiateInput {
 export interface InitiateResult {
   authorizationUrl: string;
   reference: string;
+  callbackUrl: string;
 }
 
-/** The client uses only `authorization_url` + `reference`; totals are ignored. */
-const InitiateSchema = z.object({
+/** The initiate response contract — the six fields the backend returns. */
+export const InitiateSchema = z.object({
+  status: z.literal(true),
   authorization_url: z.string().min(1),
   reference: z.string().min(1),
+  payment_id: z.number(),
+  amount_expected: z.number(),
+  callback_url: z.string(),
 });
 
 /**
@@ -81,5 +86,6 @@ export async function fetchInitiatePayment(
   return {
     authorizationUrl: result.authorization_url,
     reference: result.reference,
+    callbackUrl: result.callback_url,
   };
 }

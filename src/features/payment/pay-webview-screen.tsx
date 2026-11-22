@@ -11,15 +11,22 @@ import { InlineBanner } from '@/components/ui/inline-banner';
 import { Text } from '@/components/ui/text';
 
 import { extractReferenceFromCallback, isCallbackNavigation } from './callback';
-import { buildCallbackUrl } from './callback-url';
 
 export function PayWebViewScreen() {
-  const params = useLocalSearchParams<{ url?: string; reference?: string }>();
+  const params = useLocalSearchParams<{
+    url?: string;
+    reference?: string;
+    callbackUrl?: string;
+  }>();
   const insets = useSafeAreaInsets();
   const url =
     typeof params.url === 'string' && params.url.length > 0 ? params.url : null;
   const reference =
     typeof params.reference === 'string' ? params.reference : null;
+  const callbackUrl =
+    typeof params.callbackUrl === 'string' && params.callbackUrl.length > 0
+      ? params.callbackUrl
+      : null;
 
   const [confirmVisible, setConfirmVisible] = useState(false);
 
@@ -34,8 +41,9 @@ export function PayWebViewScreen() {
 
   const handleShouldStart = useCallback(
     (request: WebViewNavigation): boolean => {
-      // The callback only triggers verify — it never proves success.
-      if (isCallbackNavigation(request.url, buildCallbackUrl())) {
+      // Close only when navigation reaches the callback origin + path from the
+      // initiate response. The backend owns verification — we never call it.
+      if (callbackUrl && isCallbackNavigation(request.url, callbackUrl)) {
         const ref = extractReferenceFromCallback(request.url) ?? reference;
         router.replace(
           ref
@@ -47,7 +55,7 @@ export function PayWebViewScreen() {
       // https only — never load file/http or other schemes.
       return request.url.startsWith('https://');
     },
-    [reference],
+    [callbackUrl, reference],
   );
 
   useEffect(() => {
@@ -112,14 +120,14 @@ export function PayWebViewScreen() {
       <Dialog
         visible={confirmVisible}
         onClose={() => setConfirmVisible(false)}
-        label="Cancel payment"
-        title="Cancel payment?"
-        body="Your payment hasn't been confirmed yet."
+        label="Leave payment"
+        title="Leave payment?"
+        body="You'll return to checkout and can pay again later."
         destructive
         actions={[
           { label: 'Keep paying', onPress: () => setConfirmVisible(false) },
           {
-            label: 'Cancel payment',
+            label: 'Leave payment',
             variant: 'danger',
             onPress: cancelPayment,
           },

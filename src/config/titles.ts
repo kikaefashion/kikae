@@ -18,6 +18,8 @@ export const PAGE_TITLES = {
   notifications: 'Notifications',
   stores: 'Stores',
   freebies: 'Freebies',
+  orders: 'Orders',
+  support: 'Contact support',
   designSystem: 'Design system',
 } as const;
 

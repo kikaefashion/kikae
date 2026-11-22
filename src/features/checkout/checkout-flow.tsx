@@ -17,6 +17,7 @@ import { Text } from '@/components/ui/text';
 import { useDesktopLayout } from '@/utils/layout';
 
 import { PayButton } from '@/features/payment/pay-button';
+import { RecentPaymentBanner } from '@/features/payment/recent-payment';
 import type { InitiateSpec } from '@/features/payment/initiate';
 
 import { AddressForm, type AddressFormValues } from './address-form';
@@ -334,6 +335,7 @@ export function CheckoutFlow({
 
   const flow = (
     <>
+      <RecentPaymentBanner />
       {items}
       <AddressSection
         addresses={addresses}

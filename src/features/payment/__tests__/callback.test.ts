@@ -48,6 +48,15 @@ describe('isCallbackNavigation', () => {
       isCallbackNavigation('http://www.kikae.com.ng/payment', callback),
     ).toBe(false);
   });
+
+  it('treats an origin-only callback as the root path', () => {
+    expect(
+      isCallbackNavigation(
+        'https://www.kikae.com.ng/?reference=TX-1',
+        'https://www.kikae.com.ng',
+      ),
+    ).toBe(true);
+  });
 });
 
 describe('extractReferenceFromCallback', () => {

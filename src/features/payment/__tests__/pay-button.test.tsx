@@ -9,13 +9,9 @@ import {
 import { server } from '@/test-utils/msw/server';
 import { act, fireEvent, render, screen, waitFor } from '@/test-utils/render';
 
-import { addPendingReference } from '../pending';
 import { openPaystack } from '../open-paystack';
 import { PayButton, type PayButtonProps } from '../pay-button';
 
-jest.mock('../pending', () => ({
-  addPendingReference: jest.fn().mockResolvedValue(undefined),
-}));
 jest.mock('../open-paystack', () => ({
   openPaystack: jest.fn(),
 }));
@@ -23,7 +19,6 @@ jest.mock('../callback-url', () => ({
   buildCallbackUrl: jest.fn(() => 'https://www.kikae.com.ng/payment'),
 }));
 
-const addPendingMock = jest.mocked(addPendingReference);
 const openMock = jest.mocked(openPaystack);
 
 const baseProps: PayButtonProps = {
@@ -33,6 +28,17 @@ const baseProps: PayButtonProps = {
   finalTotal: 14000,
   preflightFresh: true,
 };
+
+const initiateSuccess = http.post(`${API_URL}/payments/initiate`, () =>
+  HttpResponse.json({
+    status: true,
+    authorization_url: 'https://checkout.paystack.com/x',
+    reference: 'TX-1',
+    payment_id: 1,
+    amount_expected: 14000,
+    callback_url: 'https://www.kikae.com.ng/payment',
+  }),
+);
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -48,6 +54,9 @@ describe('PayButton', () => {
           status: true,
           authorization_url: 'https://checkout.paystack.com/x',
           reference: 'TX-1',
+          payment_id: 1,
+          amount_expected: 14000,
+          callback_url: 'https://www.kikae.com.ng/payment',
         });
       }),
     );
@@ -69,24 +78,17 @@ describe('PayButton', () => {
     expect(JSON.stringify(body)).not.toMatch(/total|amount|price/i);
   });
 
-  it('persists the reference before opening Paystack', async () => {
-    server.use(
-      http.post(`${API_URL}/payments/initiate`, () =>
-        HttpResponse.json({
-          status: true,
-          authorization_url: 'https://checkout.paystack.com/x',
-          reference: 'TX-1',
-        }),
-      ),
-    );
+  it('opens Paystack with the authorization_url, reference and callback_url', async () => {
+    server.use(initiateSuccess);
 
     await render(<PayButton {...baseProps} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Pay ₦14,000' }));
 
     await waitFor(() => expect(openMock).toHaveBeenCalled());
-    expect(addPendingMock).toHaveBeenCalledWith('TX-1');
-    expect(addPendingMock.mock.invocationCallOrder[0]).toBeLessThan(
-      openMock.mock.invocationCallOrder[0],
+    expect(openMock).toHaveBeenCalledWith(
+      'https://checkout.paystack.com/x',
+      'TX-1',
+      'https://www.kikae.com.ng/payment',
     );
   });
 
@@ -127,7 +129,7 @@ describe('PayButton', () => {
     expect(screen.getByText('Choose an address')).toBeOnTheScreen();
   });
 
-  it('shows an inline error with Retry and creates no pending entry on failure', async () => {
+  it('shows an inline error with Retry and makes no initiate on failure', async () => {
     server.use(initiatePaymentServerError);
     await render(<PayButton {...baseProps} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Pay ₦14,000' }));
@@ -136,6 +138,6 @@ describe('PayButton', () => {
       await screen.findByText("Couldn't start payment. Please try again."),
     ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Retry' })).toBeOnTheScreen();
-    expect(addPendingMock).not.toHaveBeenCalled();
+    expect(openMock).not.toHaveBeenCalled();
   });
 });

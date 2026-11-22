@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react';
 
-import { act, fireEvent, render, screen, waitFor } from '@/test-utils/render';
+import { fireEvent, render, screen } from '@/test-utils/render';
 
-import { markConfirmedReference } from '../confirmed';
 import { PaymentScreen } from '../payment-screen';
-import { fetchVerifyOutcome } from '../verify';
-import { removePendingReference } from '../pending';
+import { recordPaymentReturned } from '../recent-payment';
 
 let mockParams: Record<string, string | string[]> = {};
 const mockReplace = jest.fn();
@@ -21,122 +19,58 @@ jest.mock('expo-router', () => ({
   Link: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
-jest.mock('../verify', () => ({
-  fetchVerifyOutcome: jest.fn(),
-}));
-jest.mock('../pending', () => ({
-  removePendingReference: jest.fn().mockResolvedValue(undefined),
+jest.mock('../recent-payment', () => ({
+  recordPaymentReturned: jest.fn(),
 }));
 
-const mockVerify = jest.mocked(fetchVerifyOutcome);
-const mockRemove = jest.mocked(removePendingReference);
-
-beforeEach(() => {
-  jest.clearAllMocks();
-  mockParams = {};
-  mockVerify.mockResolvedValue({ kind: 'pending', reason: 'unknown-shape' });
-});
+const mockRecord = jest.mocked(recordPaymentReturned);
 
 describe('PaymentScreen', () => {
-  it('a callback return verifies once and shows success, removing the reference', async () => {
-    mockParams = { reference: 'TX-1' };
-    mockVerify.mockResolvedValue({ kind: 'success' });
-
-    await render(<PaymentScreen />);
-
-    expect(await screen.findByText('Payment successful')).toBeOnTheScreen();
-    expect(screen.getByText(/TX-1/)).toBeOnTheScreen();
-    expect(mockVerify).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(mockRemove).toHaveBeenCalledWith('TX-1'));
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockParams = {};
   });
 
-  it('failed shows Try again → checkout and never re-verifies', async () => {
+  it('shows a neutral confirmation and never says success', async () => {
     mockParams = { reference: 'TX-1' };
-    mockVerify.mockResolvedValue({ kind: 'failed', reason: 'failed' });
-
-    await render(<PaymentScreen />);
-
-    expect(await screen.findByText('Payment failed')).toBeOnTheScreen();
-    expect(mockVerify).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(mockRemove).toHaveBeenCalledWith('TX-1'));
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
-    expect(mockReplace).toHaveBeenCalledWith('/checkout');
-    expect(mockVerify).toHaveBeenCalledTimes(1);
-  });
-
-  it('already processed shows the neutral state, not success', async () => {
-    mockParams = { reference: 'TX-2' };
-    mockVerify.mockResolvedValue({ kind: 'already-processed' });
 
     await render(<PaymentScreen />);
 
     expect(
-      await screen.findByText('Payment already processed'),
+      await screen.findByText("We're confirming your payment"),
     ).toBeOnTheScreen();
-    expect(screen.getByText(/check your orders/)).toBeOnTheScreen();
-    expect(screen.getByText(/TX-2/)).toBeOnTheScreen();
-    expect(screen.queryByText('Payment successful')).not.toBeOnTheScreen();
-    await waitFor(() => expect(mockRemove).toHaveBeenCalledWith('TX-2'));
+    expect(
+      screen.getByText(
+        "This can take a moment. Please don't pay again. You'll find your order in your orders once it's confirmed.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('link', { name: 'Home' })).toBeOnTheScreen();
+    expect(screen.getByRole('link', { name: 'Orders' })).toBeOnTheScreen();
+    expect(
+      screen.getByRole('link', { name: 'Contact support' }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/success/i)).not.toBeOnTheScreen();
+    expect(mockRecord).toHaveBeenCalled();
   });
 
-  it('already processed becomes success only for a session-confirmed reference', async () => {
-    markConfirmedReference('TX-3');
-    mockParams = { reference: 'TX-3' };
-    mockVerify.mockResolvedValue({ kind: 'already-processed' });
-
+  it('shows not-found for a missing reference', async () => {
     await render(<PaymentScreen />);
 
-    expect(await screen.findByText('Payment successful')).toBeOnTheScreen();
+    expect(
+      await screen.findByText("We couldn't find that payment."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/success/i)).not.toBeOnTheScreen();
+    expect(mockRecord).not.toHaveBeenCalled();
   });
 
-  it('cancel makes no verify request and keeps the reference', async () => {
+  it('shows cancelled and Try again goes to checkout', async () => {
     mockParams = { reference: 'TX-1', cancelled: '1' };
 
     await render(<PaymentScreen />);
 
     expect(await screen.findByText('Payment cancelled')).toBeOnTheScreen();
-    expect(screen.getByText(/If you were charged/)).toBeOnTheScreen();
-    expect(mockVerify).not.toHaveBeenCalled();
-    expect(mockRemove).not.toHaveBeenCalled();
-  });
-
-  it('times out after the bounded attempts and never loops', async () => {
-    jest.useFakeTimers();
-    mockParams = { reference: 'TX-1' };
-    mockVerify.mockResolvedValue({ kind: 'pending', reason: 'unknown-shape' });
-
-    await render(<PaymentScreen />);
-    await act(async () => {
-      await jest.advanceTimersByTimeAsync(5000);
-    });
-    await act(async () => {
-      await jest.advanceTimersByTimeAsync(15000);
-    });
-
-    expect(
-      await screen.findByText('Taking longer than expected'),
-    ).toBeOnTheScreen();
-    expect(mockVerify).toHaveBeenCalledTimes(3);
-    expect(mockRemove).not.toHaveBeenCalled();
-    jest.useRealTimers();
-  });
-
-  it('treats an unknown verify shape as pending, never success', async () => {
-    mockParams = { reference: 'TX-1' };
-    mockVerify.mockResolvedValue({ kind: 'pending', reason: 'unknown-shape' });
-
-    await render(<PaymentScreen />);
-    await waitFor(() => expect(mockVerify).toHaveBeenCalled());
-    expect(screen.queryByText('Payment successful')).not.toBeOnTheScreen();
-  });
-
-  it('shows not-found for a missing reference', async () => {
-    mockParams = {};
-    await render(<PaymentScreen />);
-    expect(
-      await screen.findByText("We couldn't find that payment."),
-    ).toBeOnTheScreen();
-    expect(mockVerify).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(mockReplace).toHaveBeenCalledWith('/checkout');
+    expect(screen.queryByText(/success/i)).not.toBeOnTheScreen();
   });
 });

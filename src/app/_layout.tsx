@@ -47,6 +47,8 @@ export default function RootLayout() {
         <Stack.Screen name="payment" />
         <Stack.Screen name="pay" />
         <Stack.Screen name="notifications" />
+        <Stack.Screen name="orders" />
+        <Stack.Screen name="support" />
         <Stack.Screen name="design-system" />
       </Stack>
     </AppProviders>
