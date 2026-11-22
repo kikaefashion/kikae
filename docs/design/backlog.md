@@ -77,16 +77,16 @@ store.balance − unsettledAmount`). See `docs/backend-findings.md` (Backlog che
   charged with no order; the backend must confirm payment via a Paystack webhook so the client redirect
   is only a status view, never the authority.
 - **P0 release gate — allowlisted `callback_url`** — `initialize` must validate the `callback_url`
-  against an allowlist of known origins so Paystack returns to the app with an outcome.
-- **P0 release gate — orders endpoint** — the Orders screen needs `orders-by-reference` or
-  `recent-orders` (`/getUserOrders`, authenticated) so the neutral confirmation can point to it.
+  against an allowlist of known origins so web users return to the app after Paystack.
+- **P0 release gate — outcome signal / orders endpoint** — the Orders screen needs either an outcome
+  signal on the return or `orders-by-reference` / `recent-orders` (`/getUserOrders`, authenticated).
 - **P0 release gate — `processed` only on terminal outcomes** — `/payments/verify` must set `processed=1`
   only on terminal Paystack outcomes and return the original outcome for an already-processed reference.
 - **P0 release gate — stop debug-logging initiate responses** — remove any backend debug logging of the
   `/payments/initiate` response (`reference` + `authorization_url` are secrets).
-- **P0 release gate — confirm `amount_expected` unit** — confirm whether `amount_expected` is naira or
-  kobo, then add a client sanity check that it matches the previewed total.
-- **Customer Orders screen** — next slice; `/payment` links to a ComingSoon stub until it exists.
+- **P0 release gate — confirm `amount_expected` units** — confirm whether `amount_expected` is naira or
+  kobo before relying on it client-side.
+- **Customer Orders screen** — next slice (replaces the ComingSoon `/orders` stub).
 - **Server-side stock check at initiate** — `/payments/initiate` only re-checks stock for `cart_ids`
   (`PaymentController.php:164-174`); the `products[]` path is not stock-checked. Verify still decrements.
 - **Free orders** — the zero-amount experiment was not run, so a final total of `0` keeps Pay disabled

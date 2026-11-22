@@ -1,18 +1,19 @@
-# Screen spec — Cart & checkout (`/cart`, `/checkout`, `/payment`)
+# Screen spec — Cart & checkout (`/cart`, `/checkout`, `/pay`)
 
 ## Purpose & primary action
 
 Buy what's in the cart. **Primary action:** `/cart` change quantity / remove; `/checkout` pick an
-address + delivery and pay; `/payment` shows a neutral "we're confirming" notice after Paystack.
+address + delivery and pay; `/pay` opens Paystack in a WebView and refreshes the cart on return.
 Money is the highest-scrutiny path: totals are server-computed, and payment verification, order
-creation, stock and cart clearing are all backend responsibilities the app never duplicates.
+creation, stock, cart clearing and the payment outcome are backend responsibilities the app never
+duplicates.
 
 ## Page template
 
 Single column on phone; at `lg` (≥1024) two columns with a **sticky order summary** on the right and
 the flow on the left. All three routes sit outside the tabs (tab bar / sidebar hidden, TopBar stays);
 a `ScreenHeader` heads each page. The subtotal is labelled **"Estimated"**. Document titles: `Cart |
-Kikae`, `Checkout | Kikae`, and `Confirming payment | Kikae` on the payment route.
+Kikae`, `Checkout | Kikae`, and `Pay | Kikae` on the Paystack WebView route.
 
 ## Server truth — the client never sends totals as authority
 
@@ -53,13 +54,13 @@ extra_pickup_increment`; extra weight = `floor(weight_kg − 20) × extra_weight
 
 ### Payment initiate
 
-`POST {api}/payments/initiate` (auth) → `{status:true, authorization_url, reference, payment_id,
-amount_expected, callback_url}`. The client uses only `authorization_url`, `reference` and
-`callback_url`. Failures: 400 `{message}`, 500 `{status:false,message}`. Exact body — ids + address
-only, **never a total**: cart mode sends `{callback_url, cart_ids, delivery_address, coupon_code,
-area_id, phone_number, city, state}` where `cart_ids` = non-excluded line ids, `area_id` = logistic
-`area_id`, `city` = the delivery **area** name, `state` = the delivery **state** name; buyNow mode
-sends `products:[{product_id, units:1, area_id}]` instead of `cart_ids`. `callback_url` =
+`POST {api}/payments/initiate` (auth) → `{status:true, authorization_url}`. The client uses only
+`authorization_url` — nothing else in the response is read, stored or logged. Failures: 400
+`{message}`, 500 `{status:false,message}`. Exact body — ids + address only, **never a total**: cart
+mode sends `{callback_url, cart_ids, delivery_address, coupon_code, area_id, phone_number, city,
+state}` where `cart_ids` = non-excluded line ids, `area_id` = logistic `area_id`, `city` = the
+delivery **area** name, `state` = the delivery **state** name; buyNow mode sends
+`products:[{product_id, units:1, area_id}]` instead of `cart_ids`. `callback_url` =
 `<origin>/payment`; web: `window.location.origin + '/payment'`; native:
 `Constants.expoConfig.extra.apiBaseUrl + '/payment'`.
 
@@ -67,16 +68,18 @@ Preflight `POST {api}/getPayment` (auth) takes **only**
 `{products:[{product_id, units, area_id}], coupon_code}` → server-computed totals; the client never
 computes a total. Orders are created by the backend, not by any client call.
 
-## Payment flow — the app only initiates
+## Payment flow — the app only initiates and opens Paystack
 
-States: `idle → initiating → pending` (Paystack open) `→ returned` (confirming) `| cancelled |
-failed-to-start`. The app **only** initiates, opens Paystack and shows a neutral confirmation — it
-never calls `/payments/verify`, never polls and never recovers. Verification, order creation, stock,
-cart clearing and the redirect to its own callback are backend responsibilities. No pending-reference
-list, no SecureStore/localStorage recovery, no 24h expiry — Slice C2 is cancelled. The native WebView
-closes when navigation reaches the origin **and** path of the `callback_url` from the initiate
-response (never a substring, never hardcoded). The "Leave payment?" dialog leaves without any network
-call. A `failed-to-start` initiate (or "Try again") returns to checkout for a fresh initiate.
+States: `idle → initiating → pending` (Paystack open) `| failed-to-start`. The app **only**
+initiates, opens Paystack and refreshes the cart on return — it never calls `/payments/verify`, never
+polls and never shows a payment outcome. Verification, order creation, stock, cart clearing and the
+payment outcome (backend page + email) are backend responsibilities. No pending-reference list, no
+confirmation screen, no payment messages — Slice C2 is cancelled. The native WebView never closes
+itself: the customer closes it with the header close button or Android back (no dialog), which
+invalidates `['cart']` (and the product query in buyNow mode) and returns — cart mode pops back to
+checkout (the empty-cart rule redirects to `/cart` if the backend cleared it), buyNow replaces with
+`/product/[id]`. Web is a full-page redirect to `authorization_url`. A `failed-to-start` initiate
+shows an inline error on checkout with Retry (an app error, not a payment outcome).
 
 ## Cart items
 
@@ -117,20 +120,22 @@ coupon. Payment states per §Payment flow. One `h1`; pickers labelled; status vi
 3. Quantity clamps at stock; update/remove in-flight; empty cart; guest → login.
 4. Address from `/currentUser`; states list; forgiving phone; add/edit/delete.
 5. Intent validation (bad ids, non-free buy-now, makeup, empty cart); guest redirect keeps the query.
-6. Initiate returns `authorization_url` + `reference` + `callback_url`; Pay disabled in-flight; the app
-   never calls `/payments/verify`; the confirmation never says "success"; totals never sent; a double
-   tap sends one initiate; a recent-payment banner appears for 10 minutes after returning.
+6. Initiate returns `authorization_url`; Pay disabled in-flight; the app never calls
+   `/payments/verify`; totals never sent; a double tap sends one initiate; closing the WebView
+   refetches the cart (and the product in buyNow) and makes no other request; no payment status copy.
 
 ## Slices
 
 - **A — Cart (read, change quantity, remove) + Add to cart on product detail:** `cartEnabled` flips on.
 - **B — Checkout intent & address:** validates the intent, address picker + add/edit/delete; disabled Pay.
-- **C1 — Payment initiate + open Paystack:** initiate, open Paystack, neutral confirmation. No verify.
-- **C2 — Cancelled** (backend owns verification and recovery).
+- **C1 — Payment initiate + open Paystack + refresh on return:** initiate, open Paystack, refresh the
+  cart (and product in buyNow) on close. No verify, no confirmation, no payment messages.
+- **C2 — Cancelled** (backend owns the payment outcome and recovery).
 - **D — Coupons & extras:** redeem/pick coupon, `coupon_message`, order-confirmation extras.
 
 **Release gate:** the public release must not ship before the backend P0 gates in `backlog.md` are done
-(webhook, allowlisted `callback_url`, orders endpoint, `processed` only on terminal outcomes).
+(webhook, allowlisted `callback_url`, outcome signal or orders endpoint, `processed` only on terminal
+outcomes).
 
 ## Questions (answered)
 
