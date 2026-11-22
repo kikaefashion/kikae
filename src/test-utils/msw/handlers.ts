@@ -490,10 +490,6 @@ export const initiatePaymentSuccess = http.post(
     HttpResponse.json({
       status: true,
       authorization_url: 'https://checkout.paystack.com/test-token',
-      reference: 'TX-TESTREFERENCE',
-      payment_id: 1,
-      amount_expected: 14000,
-      callback_url: 'https://www.kikae.com.ng/payment',
     }),
 );
 

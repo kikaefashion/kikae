@@ -44,7 +44,6 @@ export default function RootLayout() {
         </Stack.Protected>
         <Stack.Screen name="cart" />
         <Stack.Screen name="checkout" />
-        <Stack.Screen name="payment" />
         <Stack.Screen name="pay" />
         <Stack.Screen name="notifications" />
         <Stack.Screen name="orders" />

@@ -1,87 +1,75 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { BackHandler, Platform, View } from 'react-native';
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import {
+  router,
+  useCanGoBack,
+  useLocalSearchParams,
+  type Href,
+} from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { WebView, type WebViewNavigation } from 'react-native-webview';
+import { useQueryClient } from '@tanstack/react-query';
+import { WebView } from 'react-native-webview';
 
+import { queryKeys } from '@/api/query-keys';
 import { DocumentTitle } from '@/components/document-title';
-import { Dialog } from '@/components/ui/dialog';
 import { IconButton } from '@/components/ui/icon-button';
 import { InlineBanner } from '@/components/ui/inline-banner';
 import { Text } from '@/components/ui/text';
 
-import { extractReferenceFromCallback, isCallbackNavigation } from './callback';
-
 export function PayWebViewScreen() {
   const params = useLocalSearchParams<{
     url?: string;
-    reference?: string;
-    callbackUrl?: string;
+    mode?: string;
+    product?: string;
   }>();
   const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
+  const canGoBack = useCanGoBack();
+
   const url =
     typeof params.url === 'string' && params.url.length > 0 ? params.url : null;
-  const reference =
-    typeof params.reference === 'string' ? params.reference : null;
-  const callbackUrl =
-    typeof params.callbackUrl === 'string' && params.callbackUrl.length > 0
-      ? params.callbackUrl
+  const isBuyNow = params.mode === 'buyNow';
+  const productId =
+    typeof params.product === 'string' && /^\d+$/.test(params.product)
+      ? Number(params.product)
       : null;
 
-  const [confirmVisible, setConfirmVisible] = useState(false);
-
-  const cancelPayment = useCallback(() => {
-    setConfirmVisible(false);
-    router.replace(
-      reference
-        ? (`/payment?reference=${encodeURIComponent(reference)}&cancelled=1` as Href)
-        : ('/payment' as Href),
-    );
-  }, [reference]);
-
-  const handleShouldStart = useCallback(
-    (request: WebViewNavigation): boolean => {
-      // Close only when navigation reaches the callback origin + path from the
-      // initiate response. The backend owns verification — we never call it.
-      if (callbackUrl && isCallbackNavigation(request.url, callbackUrl)) {
-        const ref = extractReferenceFromCallback(request.url) ?? reference;
-        router.replace(
-          ref
-            ? (`/payment?reference=${encodeURIComponent(ref)}` as Href)
-            : ('/payment' as Href),
-        );
-        return false;
-      }
-      // https only — never load file/http or other schemes.
-      return request.url.startsWith('https://');
-    },
-    [callbackUrl, reference],
-  );
+  const close = useCallback(() => {
+    // Refresh the cart (and the product in buyNow) so the screen the customer
+    // returns to reflects any backend-side changes. No other network work.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.cart });
+    if (isBuyNow && productId !== null) {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.product(productId),
+      });
+      router.replace(`/product/${productId}` as Href);
+      return;
+    }
+    if (canGoBack) {
+      router.back();
+    } else {
+      router.replace('/checkout' as Href);
+    }
+  }, [canGoBack, isBuyNow, productId, queryClient]);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
     const subscription = BackHandler.addEventListener(
       'hardwareBackPress',
       () => {
-        setConfirmVisible((current) => {
-          if (current) return false;
-          return true;
-        });
+        close();
         return true;
       },
     );
     return () => subscription.remove();
-  }, []);
+  }, [close]);
 
   if (!url) {
     return (
       <View className="flex-1 bg-canvas">
         <DocumentTitle title="Pay" />
         <View className="flex-1 items-center justify-center gap-12 px-16">
-          <InlineBanner
-            status="error"
-            label="Couldn't open the payment page."
-          />
+          <InlineBanner status="error" label="Couldn't open the payment page." />
         </View>
       </View>
     );
@@ -91,11 +79,7 @@ export function PayWebViewScreen() {
     <View className="flex-1 bg-canvas" style={{ paddingTop: insets.top }}>
       <DocumentTitle title="Pay" />
       <View className="flex-row items-center justify-between px-8 py-8">
-        <IconButton
-          icon="close"
-          label="Cancel payment"
-          onPress={() => setConfirmVisible(true)}
-        />
+        <IconButton icon="close" label="Close" onPress={close} />
         <Text
           variant="title-3"
           color="fg"
@@ -112,26 +96,8 @@ export function PayWebViewScreen() {
         javaScriptEnabled
         allowFileAccess={false}
         originWhitelist={['https://*']}
-        onShouldStartLoadWithRequest={handleShouldStart}
         startInLoadingState
         className="flex-1"
-      />
-
-      <Dialog
-        visible={confirmVisible}
-        onClose={() => setConfirmVisible(false)}
-        label="Leave payment"
-        title="Leave payment?"
-        body="You'll return to checkout and can pay again later."
-        destructive
-        actions={[
-          { label: 'Keep paying', onPress: () => setConfirmVisible(false) },
-          {
-            label: 'Leave payment',
-            variant: 'danger',
-            onPress: cancelPayment,
-          },
-        ]}
       />
     </View>
   );

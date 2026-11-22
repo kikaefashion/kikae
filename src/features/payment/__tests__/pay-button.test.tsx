@@ -33,10 +33,6 @@ const initiateSuccess = http.post(`${API_URL}/payments/initiate`, () =>
   HttpResponse.json({
     status: true,
     authorization_url: 'https://checkout.paystack.com/x',
-    reference: 'TX-1',
-    payment_id: 1,
-    amount_expected: 14000,
-    callback_url: 'https://www.kikae.com.ng/payment',
   }),
 );
 
@@ -53,10 +49,6 @@ describe('PayButton', () => {
         return HttpResponse.json({
           status: true,
           authorization_url: 'https://checkout.paystack.com/x',
-          reference: 'TX-1',
-          payment_id: 1,
-          amount_expected: 14000,
-          callback_url: 'https://www.kikae.com.ng/payment',
         });
       }),
     );
@@ -78,18 +70,17 @@ describe('PayButton', () => {
     expect(JSON.stringify(body)).not.toMatch(/total|amount|price/i);
   });
 
-  it('opens Paystack with the authorization_url, reference and callback_url', async () => {
+  it('opens Paystack with the authorization_url and the initiate spec', async () => {
     server.use(initiateSuccess);
 
     await render(<PayButton {...baseProps} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Pay ₦14,000' }));
 
     await waitFor(() => expect(openMock).toHaveBeenCalled());
-    expect(openMock).toHaveBeenCalledWith(
-      'https://checkout.paystack.com/x',
-      'TX-1',
-      'https://www.kikae.com.ng/payment',
-    );
+    expect(openMock).toHaveBeenCalledWith('https://checkout.paystack.com/x', {
+      kind: 'cart',
+      cartIds: [738],
+    });
   });
 
   it('a double tap sends exactly one initiate', async () => {
@@ -129,7 +120,7 @@ describe('PayButton', () => {
     expect(screen.getByText('Choose an address')).toBeOnTheScreen();
   });
 
-  it('shows an inline error with Retry and makes no initiate on failure', async () => {
+  it('shows an inline error with Retry on initiate failure', async () => {
     server.use(initiatePaymentServerError);
     await render(<PayButton {...baseProps} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Pay ₦14,000' }));

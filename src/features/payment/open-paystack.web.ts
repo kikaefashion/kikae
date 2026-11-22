@@ -1,8 +1,9 @@
-/** Web: full-page redirect to Paystack; Paystack returns to `/payment`. */
+import type { InitiateSpec } from './initiate';
+
+/** Web: full-page redirect to Paystack; the backend owns the return. */
 export function openPaystack(
   authorizationUrl: string,
-  _reference: string,
-  _callbackUrl: string,
+  _initiate: InitiateSpec,
 ): void {
   window.location.assign(authorizationUrl);
 }

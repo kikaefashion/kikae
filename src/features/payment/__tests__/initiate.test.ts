@@ -64,7 +64,7 @@ describe('buildInitiateBody', () => {
 });
 
 describe('fetchInitiatePayment', () => {
-  it('POSTs the exact body and returns authorization_url + reference + callback_url', async () => {
+  it('POSTs the exact body and returns only authorization_url', async () => {
     let captured: unknown;
     server.use(
       http.post(`${API_URL}/payments/initiate`, async ({ request }) => {
@@ -72,23 +72,17 @@ describe('fetchInitiatePayment', () => {
         return HttpResponse.json({
           status: true,
           authorization_url: 'https://checkout.paystack.com/x',
-          reference: 'TX-ABC',
-          payment_id: 383,
-          amount_expected: 3700,
-          callback_url: 'https://www.kikae.com.ng',
         });
       }),
     );
 
     await expect(fetchInitiatePayment(cartInput)).resolves.toEqual({
       authorizationUrl: 'https://checkout.paystack.com/x',
-      reference: 'TX-ABC',
-      callbackUrl: 'https://www.kikae.com.ng',
     });
     expect(captured).toEqual(buildInitiateBody(cartInput));
   });
 
-  it('never logs the initiate response, reference or authorization_url', async () => {
+  it('never logs authorization_url or anything from the initiate response', async () => {
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
     server.use(
@@ -96,10 +90,6 @@ describe('fetchInitiatePayment', () => {
         HttpResponse.json({
           status: true,
           authorization_url: 'https://checkout.paystack.com/secret-token',
-          reference: 'TX-SECRET',
-          payment_id: 1,
-          amount_expected: 14000,
-          callback_url: 'https://www.kikae.com.ng/payment',
         }),
       ),
     );
@@ -109,37 +99,43 @@ describe('fetchInitiatePayment', () => {
     const output = [...errorSpy.mock.calls, ...warnSpy.mock.calls]
       .flat()
       .join(' ');
-    expect(output).not.toContain('TX-SECRET');
     expect(output).not.toContain('secret-token');
+    expect(output).not.toContain('authorization_url');
     errorSpy.mockRestore();
     warnSpy.mockRestore();
   });
 });
 
 describe('InitiateSchema', () => {
-  it('accepts exactly the six-field initiate response', () => {
+  it('accepts only status and authorization_url', () => {
     expect(
       InitiateSchema.safeParse({
         status: true,
         authorization_url: 'https://checkout.paystack.com/x',
-        reference: 'TX-1',
-        payment_id: 383,
-        amount_expected: 3700,
-        callback_url: 'https://www.kikae.com.ng',
       }).success,
     ).toBe(true);
   });
 
-  it('rejects a response missing a contract field', () => {
-    expect(
-      InitiateSchema.safeParse({
+  it('strips fields beyond status and authorization_url', () => {
+    const result = InitiateSchema.safeParse({
+      status: true,
+      authorization_url: 'https://checkout.paystack.com/x',
+      reference: 'TX-1',
+      payment_id: 383,
+      amount_expected: 3700,
+      callback_url: 'https://www.kikae.com.ng',
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data).toEqual({
         status: true,
         authorization_url: 'https://checkout.paystack.com/x',
-        reference: 'TX-1',
-        payment_id: 383,
-        amount_expected: 3700,
-      }).success,
-    ).toBe(false);
+      });
+    }
+  });
+
+  it('rejects a missing authorization_url', () => {
+    expect(InitiateSchema.safeParse({ status: true }).success).toBe(false);
   });
 
   it('rejects status other than true', () => {
@@ -147,10 +143,6 @@ describe('InitiateSchema', () => {
       InitiateSchema.safeParse({
         status: false,
         authorization_url: 'https://checkout.paystack.com/x',
-        reference: 'TX-1',
-        payment_id: 383,
-        amount_expected: 3700,
-        callback_url: 'https://www.kikae.com.ng',
       }).success,
     ).toBe(false);
   });

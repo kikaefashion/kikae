@@ -50,8 +50,7 @@ export interface PayButtonProps {
 
 /**
  * Initiates payment, then opens the authorization_url. A synchronous in-flight
- * ref + disabled button means a double tap sends exactly one initiate. The app
- * never verifies — the backend owns verification.
+ * ref + disabled button means a double tap sends exactly one initiate.
  */
 export function PayButton({
   address,
@@ -90,7 +89,7 @@ export function PayButton({
         couponCode,
         callbackUrl: buildCallbackUrl(),
       });
-      openPaystack(result.authorizationUrl, result.reference, result.callbackUrl);
+      openPaystack(result.authorizationUrl, initiate);
     } catch {
       setError("Couldn't start payment. Please try again.");
     } finally {
