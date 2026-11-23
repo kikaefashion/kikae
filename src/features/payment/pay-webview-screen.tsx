@@ -38,6 +38,9 @@ export function PayWebViewScreen() {
     // Refresh the cart (and the product in buyNow) so the screen the customer
     // returns to reflects any backend-side changes. No other network work.
     void queryClient.invalidateQueries({ queryKey: queryKeys.cart });
+    // New orders are created server-side when the payment verifies, so the
+    // Orders list must refresh too.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.orders });
     if (isBuyNow && productId !== null) {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.product(productId),
@@ -69,7 +72,10 @@ export function PayWebViewScreen() {
       <View className="flex-1 bg-canvas">
         <DocumentTitle title="Pay" />
         <View className="flex-1 items-center justify-center gap-12 px-16">
-          <InlineBanner status="error" label="Couldn't open the payment page." />
+          <InlineBanner
+            status="error"
+            label="Couldn't open the payment page."
+          />
         </View>
       </View>
     );

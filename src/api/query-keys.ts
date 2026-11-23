@@ -15,4 +15,6 @@ export const queryKeys = {
     ['logistics', stateId, area] as const,
   paymentQuote: (products: PaymentProductInput[]) =>
     ['paymentQuote', products] as const,
+  orders: ['orders'] as const,
+  order: (id: string | number) => ['orders', id] as const,
 };

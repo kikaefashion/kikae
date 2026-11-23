@@ -20,6 +20,8 @@ export interface Capabilities {
   cartEnabled: boolean;
   /** Custom-size order entry — deferred (F13). */
   customSizeEnabled: boolean;
+  /** Custom orders list/detail entry — deferred (F13); hidden behind this flag. */
+  customOrdersEnabled: boolean;
 }
 
 export const capabilities: Capabilities = {
@@ -30,4 +32,5 @@ export const capabilities: Capabilities = {
   googleSignIn: false,
   cartEnabled: true,
   customSizeEnabled: false,
+  customOrdersEnabled: false,
 };
