@@ -51,6 +51,23 @@ what would change. None of these are in scope for the first rebuild pass.
   verification, not delivery; withdrawal is gated on settlement (`withdrawable_balance =
 store.balance − unsettledAmount`). See `docs/backend-findings.md` (Backlog check).
 
+## Customer Orders
+
+- **Multi-item grouping / "+N more"** — the backend returns one order per line (a single
+  `item`), so the list is one row per order and "+N more" never renders. Group by
+  `transaction.id` once a multi-item order is confirmed.
+- **Return-item `/returns` semantics UNVERIFIED** — `refund_method` is hard-coded `"wallet"`;
+  the response shape and refund behavior are not captured. Confirm before widening.
+- **Settled-order stepper flow** — the DTO carries no `isMakeup` flag, so a `settled` order
+  can't be disambiguated between the standard and service flow; today it renders the standard
+  flow. Needs an order-kind flag server-side.
+- **Order read IDOR (authorization risk)** — `/getUserOrders`, `/getStoreOrders`, `/getOrders`
+  and `/createOrder` are unauthenticated and unowned (any caller can read any order by id or
+  `user_id`, or create an order with a spoofed `user_id`/`price`). `updateOrder` and `/returns`
+  are `auth:sanctum` with ownership checks. See `backend-findings.md` §5.
+- **Custom orders entry (F13)** — reserved behind `customOrdersEnabled: false` (separate
+  feature, not built here).
+
 ## Messaging (F14)
 
 - **Real-time messaging over WebSockets** — today the backend only offers SSE (`/sse/messages`)
