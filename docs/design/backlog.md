@@ -150,6 +150,32 @@ store.balance − unsettledAmount`). See `docs/backend-findings.md` (Backlog che
   deep-link), and browser back works. Today these routes are guarded only by a structural test
   (`src/__tests__/routing.test.ts`), not a live render.
 
+## Auth (F1b)
+
+Fast-follow (after the rebuild):
+
+- **Google sign-in (native + web)** — out of scope for F1b; restore behind a flag. `/social-login/google`
+  is confirmed to return `token` + `user` in one round-trip.
+- **Onboarding route** — first-run carousel (`/onboarding`, R2).
+- **Forgot / reset password** — `/forgot-password` + `/reset-password` (R2).
+- **Legal routes** — terms/privacy/cookie pages; the register acceptance line links are stubs until
+  Help & legal screens land.
+
+UX-only mitigations already applied (the app cannot fix the backend):
+
+- Generic wrong-code message and a 60s resend cooldown (no expiry claim — the OTP has no expiry).
+- Generic forgot-password response (no account-existence disclosure).
+- Zod schemas strip `code`, `email_verification_code` and other private user fields so they never
+  reach state or logs.
+
+Security observations (backend work — see the gate below):
+
+- `/updatePassword` resets any account by client `id` with no code/current-password check.
+- `/forgotPassword` resets the password immediately (no OTP) and reveals account existence.
+- Verification/reset OTPs have no expiry or throttle (only the global 200/min).
+- `sendCode` / `sendEmailVerificationCode` enumerate accounts via distinct messages.
+- `code` / `email_verification_code` are serialized on `/currentUser` (and on `sendCode`/`verifyCode`).
+
 ---
 
 ## Backend work after rebuild (prioritized)
