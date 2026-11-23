@@ -20,6 +20,8 @@ describe('document titles', () => {
   it('centralizes every per-route page title', () => {
     expect(PAGE_TITLES).toEqual({
       login: 'Log in',
+      register: 'Register',
+      verifyEmail: 'Verify email',
       home: 'Home',
       discover: 'Discover',
       runway: 'Runway',

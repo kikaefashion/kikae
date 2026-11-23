@@ -57,14 +57,12 @@ test.describe('login flow', () => {
     await expect(loginButton(page)).toBeVisible();
   });
 
-  test('unverified account shows the inline message', async ({ page }) => {
+  test('unverified account routes to verify-email', async ({ page }) => {
     await openLogin(page, 'unverified');
     await fillAndSubmit(page);
 
-    await expect(
-      page.getByText('Please verify your email address before logging in.'),
-    ).toBeVisible();
-    await expect(loginButton(page)).toBeVisible();
+    await expect(page).toHaveURL(/\/verify-email/);
+    await expect(page.getByText('Verify your email')).toBeVisible();
   });
 
   test('offline shows the banner and keeps typed values', async ({

@@ -1,12 +1,14 @@
 import { router, type Href } from 'expo-router';
 
+import { setPendingVerificationEmail } from './verification-flow';
+
 /**
- * Auth route helpers. `verifyEmail` targets the (not-yet-built) verify-email
- * screen; it is wired once that route lands.
+ * Auth route helpers. The email carried between screens lives in memory (see
+ * `verification-flow.ts`) — never in the URL, localStorage or logs.
  */
 export const routes = {
   verifyEmail(email: string): void {
-    const href = `/verify_email?email=${encodeURIComponent(email)}` as Href;
-    router.replace(href);
+    setPendingVerificationEmail(email);
+    router.replace('/verify-email' as Href);
   },
 };

@@ -8,6 +8,8 @@ export const APP_TITLE = 'Kikae';
  */
 export const PAGE_TITLES = {
   login: 'Log in',
+  register: 'Register',
+  verifyEmail: 'Verify email',
   home: 'Home',
   discover: 'Discover',
   runway: 'Runway',

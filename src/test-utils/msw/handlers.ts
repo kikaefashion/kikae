@@ -227,6 +227,82 @@ export const loginNetworkError = http.post(`${AUTH_URL}/login`, () =>
   HttpResponse.error(),
 );
 
+/**
+ * Register (auth base). The `user` here deliberately includes private fields
+ * (`code`, `email_verification_code`, `my_code`, `password`) so the schema
+ * privacy test can prove they never reach state. UNVERIFIED-CODE shape.
+ */
+export const registerSuccess = http.post(`${AUTH_URL}/register`, () =>
+  HttpResponse.json({
+    message: 'Your account has been created successfully.',
+    user: {
+      id: 2,
+      fname: 'Ada',
+      lname: 'Okafor',
+      email: 'ada@example.com',
+      code: '123456',
+      email_verification_code: '654321',
+      my_code: 'ABC123',
+      password: 'should-never-leak',
+    },
+  }),
+);
+
+export const registerEmailExists = http.post(`${AUTH_URL}/register`, () =>
+  HttpResponse.json(
+    {
+      message: 'The given data was invalid.',
+      errors: { email: ['The email has already been taken.'] },
+    },
+    { status: 422 },
+  ),
+);
+
+export const registerNetworkError = http.post(`${AUTH_URL}/register`, () =>
+  HttpResponse.error(),
+);
+
+/** Resend / verify (api base). UNVERIFIED-CODE shapes. */
+export const sendVerificationCodeSuccess = http.post(
+  `${API_URL}/send-verification-code`,
+  () =>
+    HttpResponse.json({
+      status: true,
+      message: 'Verification code sent to your email address.',
+      data: null,
+    }),
+);
+
+export const sendVerificationCodeNetworkError = http.post(
+  `${API_URL}/send-verification-code`,
+  () => HttpResponse.error(),
+);
+
+export const confirmVerificationCodeSuccess = http.post(
+  `${API_URL}/confirm-verification-code`,
+  () =>
+    HttpResponse.json({
+      status: true,
+      message: 'Email verified successfully.',
+      data: null,
+    }),
+);
+
+export const confirmVerificationCodeWrong = http.post(
+  `${API_URL}/confirm-verification-code`,
+  () =>
+    HttpResponse.json({
+      status: false,
+      message: 'Invalid verification code.',
+      data: null,
+    }),
+);
+
+export const confirmVerificationCodeNetworkError = http.post(
+  `${API_URL}/confirm-verification-code`,
+  () => HttpResponse.error(),
+);
+
 function makeHomeProduct(overrides: Partial<Product> = {}): Product {
   return {
     id: 1,

@@ -18,6 +18,8 @@ export * from './input';
 export * from './loading';
 export * from './modal-backdrop';
 export * from './offline-state';
+export * from './otp-input';
+export * from './phone-input';
 export * from './price';
 export * from './product-card';
 export * from './radio';

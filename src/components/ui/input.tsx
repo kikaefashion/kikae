@@ -18,6 +18,8 @@ export interface InputProps extends TextInputProps {
   boxed?: boolean;
   /** Accessory rendered inside the right edge (e.g. a password toggle). */
   trailing?: ReactNode;
+  /** Accessory rendered inside the left edge (e.g. a country-code prefix). */
+  leading?: ReactNode;
 }
 
 /**
@@ -34,6 +36,7 @@ export const Input = forwardRef<ElementRef<typeof TextInput>, InputProps>(
       boxed = false,
       editable = true,
       trailing,
+      leading,
       className,
       ...props
     },
@@ -64,10 +67,16 @@ export const Input = forwardRef<ElementRef<typeof TextInput>, InputProps>(
               boxed ? 'rounded-md border bg-surface' : 'border-b',
               error ? 'border-error' : 'border-line focus:border-line-strong',
               !editable && 'border-line text-fg-disabled',
+              leading ? 'pl-44' : null,
               trailing ? 'pr-44' : null,
               focusRing,
             )}
           />
+          {leading ? (
+            <View className="absolute bottom-0 left-0 top-0 items-center justify-center">
+              {leading}
+            </View>
+          ) : null}
           {trailing ? (
             <View className="absolute bottom-0 right-0 top-0 items-center justify-center">
               {trailing}

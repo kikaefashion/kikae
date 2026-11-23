@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { fireEvent, render, screen, waitFor } from '@/test-utils/render';
 import { server } from '@/test-utils/msw/server';
 import {
@@ -16,6 +18,12 @@ import {
 } from '@/session/session-store';
 
 import { LoginScreen } from '../login-screen';
+import {
+  clearPendingLoginEmail,
+  clearPendingVerificationEmail,
+  getPendingVerificationEmail,
+  setPendingLoginEmail,
+} from '../verification-flow';
 
 const mockReplace = jest.fn();
 const mockUseLocalSearchParams = jest.fn();
@@ -23,6 +31,8 @@ const mockUseLocalSearchParams = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace }),
   useLocalSearchParams: () => mockUseLocalSearchParams(),
+  router: { replace: (href: unknown) => mockReplace(href) },
+  Link: ({ children }: { children: ReactNode }) => children,
 }));
 
 jest.mock('@/session/session-store', () => ({
@@ -49,6 +59,8 @@ describe('LoginScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockUseLocalSearchParams.mockReturnValue({});
+    clearPendingVerificationEmail();
+    clearPendingLoginEmail();
   });
 
   it('shows inline errors and makes no request on empty submit', async () => {
@@ -99,17 +111,17 @@ describe('LoginScreen', () => {
     expect(mockPersistSession).not.toHaveBeenCalled();
   });
 
-  it('shows the message for an unverified account', async () => {
+  it('routes to verify-email with the email held in memory for an unverified account', async () => {
     server.use(loginUnverified);
 
     await render(<LoginScreen />);
     await fillAndSubmit('ada@example.com', 'password');
 
-    expect(
-      await screen.findByText(
-        'Please verify your email address before logging in.',
-      ),
-    ).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith('/verify-email'),
+    );
+    expect(getPendingVerificationEmail()).toBe('ada@example.com');
+    expect(mockPersistSession).not.toHaveBeenCalled();
   });
 
   it('shows the offline banner and preserves typed values on network failure', async () => {
@@ -194,5 +206,22 @@ describe('LoginScreen', () => {
     expect(
       screen.getByRole('button', { name: 'Hide password' }),
     ).toBeOnTheScreen();
+  });
+
+  it('links to the register screen', async () => {
+    await render(<LoginScreen />);
+
+    expect(
+      screen.getByRole('link', { name: 'New here? Create account' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('pre-fills the email from the pending login email', async () => {
+    setPendingLoginEmail('ada@example.com');
+
+    await render(<LoginScreen />);
+
+    expect(screen.getByDisplayValue('ada@example.com')).toBeOnTheScreen();
+    expect(getPendingVerificationEmail()).toBeNull();
   });
 });

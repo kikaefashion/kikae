@@ -18,6 +18,11 @@ import {
   product,
   productGallery,
 } from '../fixtures';
+import {
+  confirmVerificationCodeSuccess,
+  registerSuccess,
+  sendVerificationCodeSuccess,
+} from '../fixtures/auth';
 
 /**
  * These must match the DUMMY EXPO_PUBLIC_* values inlined at build time by
@@ -78,6 +83,30 @@ export async function mockBackend(
         await route.abort('connectionfailed');
         return;
     }
+  });
+
+  await page.route(`${AUTH_URL}/register`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(registerSuccess),
+    });
+  });
+
+  await page.route(`${API_URL}/send-verification-code`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(sendVerificationCodeSuccess),
+    });
+  });
+
+  await page.route(`${API_URL}/confirm-verification-code`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(confirmVerificationCodeSuccess),
+    });
   });
 
   await page.route(`${API_URL}/currentUser`, async (route) => {
