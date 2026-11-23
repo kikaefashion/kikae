@@ -50,7 +50,7 @@ describe('PayWebViewScreen', () => {
     ).not.toBeOnTheScreen();
   });
 
-  it('closing refetches the cart and makes no other request', async () => {
+  it('closing invalidates the cart and orders and makes no network request', async () => {
     mockParams = { url: 'https://checkout.paystack.com/token', mode: 'cart' };
     const fetchSpy = jest.spyOn(globalThis, 'fetch');
 
@@ -58,7 +58,10 @@ describe('PayWebViewScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
 
     expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['cart'] });
-    expect(mockInvalidateQueries).toHaveBeenCalledTimes(1);
+    expect(mockInvalidateQueries).toHaveBeenCalledWith({
+      queryKey: ['orders'],
+    });
+    expect(mockInvalidateQueries).toHaveBeenCalledTimes(2);
     expect(mockBack).toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
@@ -96,6 +99,9 @@ describe('PayWebViewScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
 
     expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['cart'] });
+    expect(mockInvalidateQueries).toHaveBeenCalledWith({
+      queryKey: ['orders'],
+    });
     expect(mockInvalidateQueries).toHaveBeenCalledWith({
       queryKey: ['product', 2],
     });

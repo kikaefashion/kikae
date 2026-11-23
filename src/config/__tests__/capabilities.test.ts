@@ -10,6 +10,7 @@ describe('capabilities', () => {
       googleSignIn: false,
       cartEnabled: true,
       customSizeEnabled: false,
+      customOrdersEnabled: false,
     });
   });
 });

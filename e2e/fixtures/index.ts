@@ -300,6 +300,47 @@ const PaymentQuoteSchema = z.object({
   }),
 });
 
+const OrderItemSchema = z.object({
+  name: z.string(),
+  units: z.number().int(),
+  unit_price: z.number(),
+  subtotal: z.number(),
+  size: z.string().nullable().optional(),
+  color: z.string().nullable().optional(),
+  media_url: z.string().nullable().optional(),
+});
+
+const OrderDeliverySchema = z.object({
+  logistic_name: z.string().nullable().optional(),
+  area: z.string().nullable().optional(),
+  city: z.string().nullable().optional(),
+  state: z.string().nullable().optional(),
+  address: z.string().nullable().optional(),
+  transportation_fee: z.union([z.number(), z.string()]),
+});
+
+const OrderTransactionSchema = z.object({
+  tx_ref: z.string(),
+  order_total: z.union([z.number(), z.string()]),
+  logistic_fee: z.union([z.number(), z.string()]),
+  amount_paid: z.union([z.number(), z.string()]),
+});
+
+const OrderSchema = z.object({
+  id: z.union([z.number().int(), z.string()]),
+  status: z.string(),
+  created_at: z.string(),
+  item: OrderItemSchema,
+  delivery: OrderDeliverySchema,
+  transaction: OrderTransactionSchema,
+});
+
+const OrdersEnvelopeSchema = z.object({
+  status: z.boolean(),
+  message: z.string(),
+  data: z.array(OrderSchema),
+});
+
 function load<T>(filename: string, schema: z.ZodType<T>): T {
   const raw = readFileSync(join(FIXTURES_DIR, filename), 'utf8');
   return schema.parse(JSON.parse(raw));
@@ -327,6 +368,7 @@ export const logisticStates = load(
 export const areas = load('areas.json', AreasEnvelopeSchema);
 export const logistics = load('logistics.json', LogisticsEnvelopeSchema);
 export const paymentQuote = load('payment-quote.json', PaymentQuoteSchema);
+export const orders = load('orders.json', OrdersEnvelopeSchema);
 
 export type CurrentUser = z.infer<typeof CurrentUserSchema>;
 export type ProductCategory = z.infer<typeof ProductCategorySchema>;
@@ -334,3 +376,4 @@ export type ProductDetail = z.infer<typeof ProductDetailSchema>;
 export type CartLine = z.infer<typeof CartLineSchema>;
 export type LogisticOption = z.infer<typeof LogisticOptionSchema>;
 export type PaymentQuote = z.infer<typeof PaymentQuoteSchema>;
+export type Order = z.infer<typeof OrderSchema>;

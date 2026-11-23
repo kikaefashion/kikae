@@ -13,6 +13,7 @@ import {
   loginInvalid,
   loginSuccess,
   loginUnverified,
+  orders,
   paymentQuote,
   product,
   productGallery,
@@ -172,6 +173,20 @@ export async function mockBackend(
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(cart),
+    });
+  });
+
+  await page.route(`${API_URL}/getUserOrders`, async (route) => {
+    const body = JSON.parse(route.request().postData() ?? '{}') as {
+      id?: unknown;
+    };
+    const single = body.id !== undefined;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(
+        single ? { status: true, message: 'ok', data: orders.data[0] } : orders,
+      ),
     });
   });
 
