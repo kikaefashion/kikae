@@ -7,7 +7,7 @@
  */
 
 const SENSITIVE_KEY =
-  /token|password|secret|authorization|email|phone|profilepic|address/i;
+  /token|password|secret|authorization|email|phone|profilepic|address|code/i;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

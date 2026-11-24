@@ -303,6 +303,64 @@ export const confirmVerificationCodeNetworkError = http.post(
   () => HttpResponse.error(),
 );
 
+/** Password reset (api base). UNVERIFIED-CODE shapes. */
+export const sendResetCodeSuccess = http.post(`${API_URL}/sendCode`, () =>
+  HttpResponse.json({
+    status: true,
+    message: 'Reset code sent to your email address.',
+    data: null,
+  }),
+);
+
+export const sendResetCodeNotRegistered = http.post(`${API_URL}/sendCode`, () =>
+  HttpResponse.json({
+    status: false,
+    message: 'This email is not registered.',
+    data: null,
+  }),
+);
+
+export const sendResetCodeNetworkError = http.post(`${API_URL}/sendCode`, () =>
+  HttpResponse.error(),
+);
+
+/** `data` deliberately includes the private `code`/`email_verification_code`. */
+export const verifyResetCodeSuccess = http.post(`${API_URL}/verifyCode`, () =>
+  HttpResponse.json({
+    status: true,
+    message: 'Reset code verified.',
+    data: { id: 1, code: '123456', email_verification_code: '654321' },
+  }),
+);
+
+export const verifyResetCodeWrong = http.post(`${API_URL}/verifyCode`, () =>
+  HttpResponse.json({
+    status: false,
+    message: 'Invalid reset code.',
+    data: null,
+  }),
+);
+
+export const verifyResetCodeNetworkError = http.post(
+  `${API_URL}/verifyCode`,
+  () => HttpResponse.error(),
+);
+
+export const updatePasswordSuccess = http.post(
+  `${API_URL}/updatePassword`,
+  () =>
+    HttpResponse.json({
+      status: true,
+      message: 'Password updated successfully.',
+      data: null,
+    }),
+);
+
+export const updatePasswordNetworkError = http.post(
+  `${API_URL}/updatePassword`,
+  () => HttpResponse.error(),
+);
+
 function makeHomeProduct(overrides: Partial<Product> = {}): Product {
   return {
     id: 1,

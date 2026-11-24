@@ -24,6 +24,15 @@ describe('logger', () => {
     });
   });
 
+  it('redacts code and verification-code fields', () => {
+    logWarn('msg', { code: '123456', email_verification_code: '654321' });
+
+    expect(warnSpy).toHaveBeenCalledWith('msg', {
+      code: '[REDACTED]',
+      email_verification_code: '[REDACTED]',
+    });
+  });
+
   it('redacts nested and array values', () => {
     logError('err', {
       user: { password: 'x', phone: '123' },
