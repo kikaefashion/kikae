@@ -20,6 +20,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { InlineBanner } from '@/components/ui/inline-banner';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
+import { hasSeenOnboarding } from '@/features/onboarding/onboarding-store';
 import {
   persistSession,
   setGuest,
@@ -84,6 +85,10 @@ export function LoginScreen() {
     try {
       const user = await fetchCurrentUser();
       setSessionUserId(user.id);
+      if (!redirectTo && !hasSeenOnboarding()) {
+        router.replace('/onboarding' as Href);
+        return;
+      }
       router.replace((redirectTo ?? '/') as Href);
     } catch {
       setUserFetchFailed(true);

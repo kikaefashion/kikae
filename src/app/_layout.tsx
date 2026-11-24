@@ -42,6 +42,7 @@ export default function RootLayout() {
         <Stack.Protected guard={auth} redirectTo="/">
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
+        <Stack.Screen name="onboarding" />
         <Stack.Screen name="cart" />
         <Stack.Screen name="checkout" />
         <Stack.Screen name="pay" />

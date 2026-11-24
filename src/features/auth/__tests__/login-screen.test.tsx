@@ -17,6 +17,8 @@ import {
   setSessionUserId,
 } from '@/session/session-store';
 
+import { hasSeenOnboarding } from '@/features/onboarding/onboarding-store';
+
 import { login } from '@/api/endpoints/login';
 
 import { LoginScreen } from '../login-screen';
@@ -45,6 +47,10 @@ jest.mock('@/session/session-store', () => ({
   setSessionUserId: jest.fn(),
 }));
 
+jest.mock('@/features/onboarding/onboarding-store', () => ({
+  hasSeenOnboarding: jest.fn(),
+}));
+
 jest.mock('@/api/endpoints/login', () => {
   const actual = jest.requireActual('@/api/endpoints/login');
   return { ...actual, login: jest.fn(actual.login) };
@@ -58,6 +64,9 @@ const mockSetSessionUserId = setSessionUserId as jest.MockedFunction<
   typeof setSessionUserId
 >;
 const mockLogin = login as jest.MockedFunction<typeof login>;
+const mockHasSeenOnboarding = hasSeenOnboarding as jest.MockedFunction<
+  typeof hasSeenOnboarding
+>;
 
 async function fillAndSubmit(email: string, password: string) {
   await fireEvent.changeText(screen.getByLabelText('Email'), email);
@@ -68,6 +77,7 @@ async function fillAndSubmit(email: string, password: string) {
 describe('LoginScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockHasSeenOnboarding.mockReturnValue(true);
     mockUseLocalSearchParams.mockReturnValue({});
     clearPendingVerificationEmail();
     clearPendingLoginEmail();
@@ -104,6 +114,18 @@ describe('LoginScreen', () => {
     );
     await waitFor(() => expect(mockSetSessionUserId).toHaveBeenCalledWith(1));
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/cart'));
+  });
+
+  it('routes to onboarding after the first login when unseen', async () => {
+    mockHasSeenOnboarding.mockReturnValue(false);
+    server.use(loginSuccess);
+
+    await render(<LoginScreen />);
+    await fillAndSubmit('ada@example.com', 'password');
+
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith('/onboarding'),
+    );
   });
 
   it('shows the generic inline error on wrong password', async () => {
