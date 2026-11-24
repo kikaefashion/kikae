@@ -24,6 +24,13 @@ what would change. None of these are in scope for the first rebuild pass.
 - **Server-side filtering** — the search endpoint only filters products by `name` and
   `product_category_id`; subcategory/type are filtered client-side today. Push these (and
   price/rating/size/color) server-side.
+- **Color & size filters (deferred from launch)** — the old app sent `color` and `size` to
+  `POST /filterProducts`; the rebuild's `/searchProducts` returns no colour/size data and
+  ignores those params, so they can't run client- or server-side today. Add them once the
+  search endpoint supports them (server-side filtering).
+- **Saved filters** — persist a named set of active filters (never search text or filter values
+  beyond the URL params).
+- **Price histogram** — a price-distribution bar behind the price-range inputs.
 - **Search indexing** — name/description/store/area are `LIKE %…%` scans; add indexes (or full-text)
   once the catalog grows.
 - **Search by store** — stores are matched only via name/description/address/area or product name;
