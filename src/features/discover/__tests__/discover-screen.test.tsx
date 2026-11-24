@@ -236,4 +236,55 @@ describe('DiscoverScreen', () => {
       requestedUrls.filter((url) => url.includes('/searchProducts')).length,
     ).toBe(requestsBefore);
   });
+
+  it('applies filters client-side and shows the count and active chips', async () => {
+    server.use(getSearchSuccess);
+    mockParams = { q: 'hoodie', minPrice: '10000' };
+    await render(<DiscoverScreen />);
+
+    expect(
+      await screen.findByText('Black Printed Tribal Pattern Hoodie'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('White linen shirt')).toBeNull();
+    expect(screen.getByText('1 result')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Filters, 1 active' }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Min ₦10,000' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('removes a filter from its chip without refetching', async () => {
+    server.use(getSearchSuccess);
+    mockParams = { q: 'hoodie', minPrice: '5000', thrift: '1' };
+    await render(<DiscoverScreen />);
+    await screen.findByText('White linen shirt');
+
+    mockPush.mockClear();
+    await fireEvent.press(screen.getByRole('button', { name: 'Min ₦5,000' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/discover?q=hoodie&thrift=1');
+  });
+
+  it('does not refetch when a filter is applied', async () => {
+    server.use(getSearchSuccess);
+    mockParams = { q: 'hoodie' };
+    await render(<DiscoverScreen />);
+    await screen.findAllByText('Black Printed Tribal Pattern Hoodie');
+
+    const requestsBefore = requestedUrls.filter((url) =>
+      url.includes('/searchProducts'),
+    ).length;
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Filters' }));
+    await fireEvent.changeText(screen.getByLabelText('Minimum'), '10000');
+    mockPush.mockClear();
+    await fireEvent.press(screen.getByRole('button', { name: 'Apply' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/discover?q=hoodie&minPrice=10000');
+    expect(
+      requestedUrls.filter((url) => url.includes('/searchProducts')).length,
+    ).toBe(requestsBefore);
+  });
 });

@@ -45,4 +45,33 @@ test.describe('discover', () => {
       page.getByRole('link', { name: 'Store: Dexha Fashion' }),
     ).toBeVisible();
   });
+
+  test('filters by price, updates the URL and restores on refresh', async ({
+    page,
+  }) => {
+    await openDiscoverAsGuest(page);
+
+    await page.getByRole('link', { name: 'Browse Fashion' }).click();
+    await expect(
+      page.getByText('Black Printed Tribal Pattern Hoodie').first(),
+    ).toBeVisible();
+    await expect(page.getByText('3 results')).toBeVisible();
+
+    // Open the sheet and set a maximum price.
+    await page.getByRole('button', { name: 'Filters' }).click();
+    await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible();
+    await page.getByLabel('Maximum').fill('10000');
+    await page.getByRole('button', { name: 'Apply' }).click();
+
+    // The count changes and the URL carries the client-side filter.
+    await expect(page.getByText('1 result')).toBeVisible();
+    await expect(page).toHaveURL(/maxPrice=10000/);
+
+    // A full refresh restores the filter (and its badge) from the URL.
+    await page.reload();
+    await expect(page.getByText('1 result')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Filters, 1 active' }),
+    ).toBeVisible();
+  });
 });
