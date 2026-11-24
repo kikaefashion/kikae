@@ -1,5 +1,6 @@
 import { useLocalSearchParams, type Href } from 'expo-router';
 
+import { parseFilters, serializeFilters, type DiscoverFilters } from './filters';
 import { normalizeSort, type SortOption } from './selectors';
 
 export interface DiscoverParams {
@@ -10,6 +11,7 @@ export interface DiscoverParams {
   sort: SortOption;
   /** Transient autofocus flag from the TopBar search icon. */
   focus: boolean;
+  filters: DiscoverFilters;
 }
 
 function single(value: string | string[] | undefined): string | undefined {
@@ -29,6 +31,10 @@ export function useDiscoverParams(): DiscoverParams {
     type?: string;
     sort?: string;
     focus?: string;
+    minPrice?: string | string[];
+    maxPrice?: string | string[];
+    minRating?: string | string[];
+    thrift?: string | string[];
   }>();
 
   const q = single(params.q)?.trim() ?? '';
@@ -41,13 +47,21 @@ export function useDiscoverParams(): DiscoverParams {
     type: single(params.type),
     sort: normalizeSort(single(params.sort)),
     focus: single(params.focus) === '1',
+    filters: parseFilters({
+      minPrice: params.minPrice,
+      maxPrice: params.maxPrice,
+      minRating: params.minRating,
+      thrift: params.thrift,
+    }),
   };
 }
 
+export type DiscoverHrefOverrides = Partial<
+  Pick<DiscoverParams, 'q' | 'category' | 'sub' | 'type' | 'sort'>
+> & { filters?: Partial<DiscoverFilters> };
+
 /** Builds the Discover href from a params subset (omitted keys are dropped). */
-export function discoverHref(
-  overrides: Partial<Pick<DiscoverParams, 'q' | 'category' | 'sub' | 'type' | 'sort'>>,
-): Href {
+export function discoverHref(overrides: DiscoverHrefOverrides): Href {
   const parts: string[] = [];
   if (overrides.q) parts.push(`q=${encodeURIComponent(overrides.q)}`);
   if (overrides.category) {
@@ -57,6 +71,9 @@ export function discoverHref(
   if (overrides.type) parts.push(`type=${encodeURIComponent(overrides.type)}`);
   if (overrides.sort && overrides.sort !== 'newest') {
     parts.push(`sort=${overrides.sort}`);
+  }
+  for (const { key, value } of serializeFilters(overrides.filters ?? {})) {
+    parts.push(`${key}=${encodeURIComponent(value)}`);
   }
   return `/discover${parts.length ? `?${parts.join('&')}` : ''}` as Href;
 }
