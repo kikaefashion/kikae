@@ -17,6 +17,24 @@ what would change. None of these are in scope for the first rebuild pass.
   the flag reliably.
 - Home sections for Made in Nigeria, Beauty and Hair (own endpoints): deferred; revisit after Discover, lazy-loaded, ideally with a limit param.
 
+## Discover & search
+
+- **Server-side pagination** — `/searchProducts` (`ProductController::sort`) hard-caps products at
+  20 (`->limit(20)`); add real pagination so "Load more" can page through the full result set.
+- **Server-side filtering** — the search endpoint only filters products by `name` and
+  `product_category_id`; subcategory/type are filtered client-side today. Push these (and
+  price/rating/size/color) server-side.
+- **Search indexing** — name/description/store/area are `LIKE %…%` scans; add indexes (or full-text)
+  once the catalog grows.
+- **Search by store** — stores are matched only via name/description/address/area or product name;
+  add a dedicated store search surface.
+- **Product counts in categories** — `/v2/categories` returns no counts (unlike
+  `/customer/discovery/categories`); add `product_count` so the tree can show availability.
+- **"Most popular" sort** — needs `views`/`likes_count` in the schema (client-side sorts are
+  newest/rating/price only today).
+- **Masonry results** — variable-height image grid (perf fast-follow).
+- **Recent searches** — persist a small recent-search list (never logs search text server-side).
+
 ## Product detail
 
 - **Reviews screen** — a read-only review list fed by `/getReviews`.
