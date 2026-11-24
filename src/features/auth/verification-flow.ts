@@ -7,6 +7,8 @@
 
 let pendingVerificationEmail: string | null = null;
 let pendingLoginEmail: string | null = null;
+let pendingResetEmail: string | null = null;
+let pendingLoginBanner: string | null = null;
 
 export function setPendingVerificationEmail(email: string): void {
   pendingVerificationEmail = email;
@@ -30,4 +32,28 @@ export function getPendingLoginEmail(): string | null {
 
 export function clearPendingLoginEmail(): void {
   pendingLoginEmail = null;
+}
+
+export function setPendingResetEmail(email: string): void {
+  pendingResetEmail = email;
+}
+
+export function getPendingResetEmail(): string | null {
+  return pendingResetEmail;
+}
+
+export function clearPendingResetEmail(): void {
+  pendingResetEmail = null;
+}
+
+export function setPendingLoginBanner(banner: string): void {
+  pendingLoginBanner = banner;
+}
+
+export function getPendingLoginBanner(): string | null {
+  return pendingLoginBanner;
+}
+
+export function clearPendingLoginBanner(): void {
+  pendingLoginBanner = null;
 }

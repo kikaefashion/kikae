@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 import { normalizeNigerianPhoneForSubmit } from '@/utils/phone';
 
+import { passwordField } from './password-schema';
+
 /** Matches the backend name rule `/^[a-zA-Z\s\-]+$/` (letters, spaces, hyphens). */
 const NAME_PATTERN = /^[a-zA-Z -]+$/;
 
@@ -32,13 +34,7 @@ export const registerSchema = z
         (value) => normalizeNigerianPhoneForSubmit(value) !== null,
         'Enter a valid Nigerian phone number',
       ),
-    password: z
-      .string()
-      .min(8, 'Password must be at least 8 characters')
-      .regex(/[a-z]/, 'Password must include a lowercase letter')
-      .regex(/[A-Z]/, 'Password must include an uppercase letter')
-      .regex(/\d/, 'Password must include a number')
-      .regex(/[^a-zA-Z0-9]/, 'Password must include a symbol'),
+    password: passwordField,
     password_confirmation: z.string().min(1, 'Confirm your password'),
     referrer_code: z
       .string()

@@ -17,11 +17,15 @@ import {
   setSessionUserId,
 } from '@/session/session-store';
 
+import { login } from '@/api/endpoints/login';
+
 import { LoginScreen } from '../login-screen';
 import {
+  clearPendingLoginBanner,
   clearPendingLoginEmail,
   clearPendingVerificationEmail,
   getPendingVerificationEmail,
+  setPendingLoginBanner,
   setPendingLoginEmail,
 } from '../verification-flow';
 
@@ -41,6 +45,11 @@ jest.mock('@/session/session-store', () => ({
   setSessionUserId: jest.fn(),
 }));
 
+jest.mock('@/api/endpoints/login', () => {
+  const actual = jest.requireActual('@/api/endpoints/login');
+  return { ...actual, login: jest.fn(actual.login) };
+});
+
 const mockPersistSession = persistSession as jest.MockedFunction<
   typeof persistSession
 >;
@@ -48,6 +57,7 @@ const mockSetGuest = setGuest as jest.MockedFunction<typeof setGuest>;
 const mockSetSessionUserId = setSessionUserId as jest.MockedFunction<
   typeof setSessionUserId
 >;
+const mockLogin = login as jest.MockedFunction<typeof login>;
 
 async function fillAndSubmit(email: string, password: string) {
   await fireEvent.changeText(screen.getByLabelText('Email'), email);
@@ -61,6 +71,7 @@ describe('LoginScreen', () => {
     mockUseLocalSearchParams.mockReturnValue({});
     clearPendingVerificationEmail();
     clearPendingLoginEmail();
+    clearPendingLoginBanner();
   });
 
   it('shows inline errors and makes no request on empty submit', async () => {
@@ -135,6 +146,22 @@ describe('LoginScreen', () => {
     ).toBeOnTheScreen();
     expect(screen.getByDisplayValue('ada@example.com')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('password')).toBeOnTheScreen();
+  });
+
+  it('shows the timeout banner, not offline, on a server timeout', async () => {
+    mockLogin.mockResolvedValueOnce({ kind: 'timeout' });
+
+    await render(<LoginScreen />);
+    await fillAndSubmit('ada@example.com', 'password');
+
+    expect(
+      await screen.findByText(
+        'The server took too long to respond. Please try again.',
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.queryByText("You're offline — check your connection"),
+    ).not.toBeOnTheScreen();
   });
 
   it('retries the login from the offline banner', async () => {
@@ -213,6 +240,24 @@ describe('LoginScreen', () => {
 
     expect(
       screen.getByRole('link', { name: 'New here? Create account' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('links to the forgot-password screen', async () => {
+    await render(<LoginScreen />);
+
+    expect(
+      screen.getByRole('link', { name: 'Forgot password?' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('shows the password-updated banner when arriving from reset', async () => {
+    setPendingLoginBanner('Password updated. Log in with your new password.');
+
+    await render(<LoginScreen />);
+
+    expect(
+      screen.getByText('Password updated. Log in with your new password.'),
     ).toBeOnTheScreen();
   });
 
