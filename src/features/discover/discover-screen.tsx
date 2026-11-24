@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -10,6 +10,9 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { PAGE_TITLES } from '@/config/titles';
 
 import { BrowseTree } from './browse';
+import { ImageSearchResults } from './image-search/image-search-results';
+import { SearchByPhoto } from './image-search/search-by-photo';
+import { useImageSearch } from './image-search/use-image-search';
 import { ResultsGrid } from './results';
 import { discoverHref, useDiscoverParams } from './use-discover-params';
 
@@ -25,6 +28,7 @@ export function DiscoverScreen() {
   });
   const connectivity = useConnectivity();
   const offline = connectivity.isConnected === false;
+  const imageSearch = useImageSearch();
 
   const isSearch = params.q.length > 0;
   const isBrowse = !isSearch && !params.category;
@@ -40,9 +44,15 @@ export function DiscoverScreen() {
   }
 
   const commitSearch = (value: string) => {
+    imageSearch.clear();
     router.push(
       discoverHref({ q: value.trim() || undefined, filters: params.filters }),
     );
+  };
+
+  const searchByText = () => {
+    imageSearch.clear();
+    router.push('/discover?focus=1' as Href);
   };
 
   return (
@@ -50,15 +60,33 @@ export function DiscoverScreen() {
       <DocumentTitle title={title} />
       <View className="flex-1 bg-canvas">
         <View className="px-16 pt-16">
-          <SearchBar
-            value={text}
-            onChangeText={setText}
-            onDebouncedChange={commitSearch}
-            onSubmit={() => commitSearch(text)}
-            autoFocus={params.focus}
-          />
+          <View className="flex-row items-center gap-8">
+            <View className="flex-1">
+              <SearchBar
+                value={text}
+                onChangeText={setText}
+                onDebouncedChange={commitSearch}
+                onSubmit={() => commitSearch(text)}
+                autoFocus={params.focus}
+              />
+            </View>
+            <SearchByPhoto onPick={imageSearch.pick} />
+          </View>
         </View>
-        {isBrowse ? (
+        {imageSearch.active ? (
+          <ImageSearchResults
+            status={imageSearch.status}
+            errorKind={imageSearch.errorKind}
+            results={imageSearch.results}
+            previewUri={imageSearch.previewUri}
+            noticeVisible={imageSearch.noticeVisible}
+            onCancel={imageSearch.cancel}
+            onClear={imageSearch.clear}
+            onRetry={imageSearch.retry}
+            onSearchText={searchByText}
+            onDismissNotice={imageSearch.dismissNotice}
+          />
+        ) : isBrowse ? (
           <BrowseTree
             categories={categories.data ?? []}
             isLoading={categories.isLoading}
