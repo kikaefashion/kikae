@@ -24,6 +24,7 @@ export * from './price';
 export * from './product-card';
 export * from './radio';
 export * from './screen-header';
+export * from './search-bar';
 export * from './section-header';
 export * from './select';
 export * from './skeleton';

@@ -92,6 +92,46 @@ const CategoriesEnvelopeSchema = z.object({
   data: z.array(ProductCategorySchema),
 });
 
+const SearchShopSchema = z.object({
+  id: z.union([z.number().int(), z.string()]),
+  name: z.string(),
+});
+
+const SearchProductSchema = z.object({
+  id: z.union([z.number().int(), z.string()]),
+  name: z.string(),
+  price: z.number(),
+  old_price: z.number().nullable(),
+  units: z.number().int(),
+  thrift: z.boolean().nullable(),
+  ratings: z.array(z.object({ rating: z.number() })),
+  media: z.array(z.object({ url: z.string().nullable() })),
+  shop: SearchShopSchema.nullable(),
+  likes: z.array(
+    z.object({
+      user_id: z.union([z.number().int(), z.string()]),
+      like: z.union([z.boolean(), z.number()]),
+    }),
+  ),
+  product_subcategory_id: z.union([z.number().int(), z.string()]).nullable().optional(),
+  product_type_id: z.union([z.number().int(), z.string()]).nullable().optional(),
+});
+
+const SearchStoreSchema = z.object({
+  id: z.union([z.number().int(), z.string()]),
+  name: z.string(),
+  logo: z.string().nullable(),
+});
+
+const SearchEnvelopeSchema = z.object({
+  status: z.boolean(),
+  message: z.string(),
+  data: z.object({
+    products: z.array(SearchProductSchema),
+    stores: z.array(SearchStoreSchema),
+  }),
+});
+
 const MediaSchema = z.object({
   url: z.string().nullable(),
 });
@@ -351,6 +391,7 @@ export const loginInvalid = load('login-invalid.json', LoginErrorSchema);
 export const loginUnverified = load('login-unverified.json', LoginErrorSchema);
 export const currentUser = load('current-user.json', CurrentUserEnvelopeSchema);
 export const categories = load('categories.json', CategoriesEnvelopeSchema);
+export const search = load('search.json', SearchEnvelopeSchema);
 export const home = load('home.json', HomeEnvelopeSchema);
 export const banners = load('banners.json', BannerEnvelopeSchema);
 export const product = load('product.json', ProductEnvelopeSchema);

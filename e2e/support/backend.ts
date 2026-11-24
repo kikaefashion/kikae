@@ -17,6 +17,7 @@ import {
   paymentQuote,
   product,
   productGallery,
+  search,
 } from '../fixtures';
 import {
   confirmVerificationCodeSuccess,
@@ -154,6 +155,14 @@ export async function mockBackend(
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(categories),
+    });
+  });
+
+  await page.route(`${API_URL}/searchProducts`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(search),
     });
   });
 

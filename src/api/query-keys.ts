@@ -1,9 +1,11 @@
 import type { PaymentProductInput } from '@/api/endpoints/payment-quote';
+import type { SearchParams } from '@/api/endpoints/search';
 
 /** Query-key factory — one place for all TanStack Query keys. */
 export const queryKeys = {
   currentUser: ['currentUser'] as const,
   categories: ['categories'] as const,
+  search: (params: SearchParams) => ['search', params] as const,
   home: ['home'] as const,
   banners: ['banners'] as const,
   product: (id: string | number) => ['product', id] as const,

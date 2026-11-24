@@ -9,6 +9,7 @@ import type { LogisticOption, LogisticState } from '@/api/endpoints/delivery';
 import type { PaymentQuote } from '@/api/endpoints/payment-quote';
 import type { Category, HomeData, Product } from '@/api/endpoints/home';
 import type { ProductDetail } from '@/api/endpoints/product';
+import type { SearchData, SearchProduct, StoreResult } from '@/api/endpoints/search';
 
 /** Matches the test env in `jest.setup.ts` (`EXPO_PUBLIC_API_URL`). */
 export const API_URL = 'https://api.test';
@@ -446,6 +447,66 @@ export const getHomeStatusFalse = http.get(`${API_URL}/customer/v2/home`, () =>
 );
 
 export const getHomeServerError = http.get(`${API_URL}/customer/v2/home`, () =>
+  HttpResponse.json({ message: 'Server error' }, { status: 500 }),
+);
+
+/** Search fixtures (typed from `SearchData`). No private store-owner fields. */
+export const searchProducts: SearchProduct[] = [
+  {
+    id: 243,
+    name: 'Black Printed Tribal Pattern Hoodie',
+    price: 20000,
+    old_price: 27000,
+    units: 5,
+    thrift: false,
+    ratings: [{ rating: 4 }],
+    media: [{ url: 'profile-pic/Qu1w5.webp' }],
+    shop: { id: 'a11501f1-a498-43d0-8113-3bb43cf7ae4b', name: 'Dexha Fashion' },
+    likes: [],
+    product_subcategory_id: 10,
+    product_type_id: 43,
+  },
+  {
+    id: 244,
+    name: 'White linen shirt',
+    price: 8000,
+    old_price: null,
+    units: 3,
+    thrift: true,
+    ratings: [{ rating: 5 }, { rating: 4 }],
+    media: [{ url: 'profile-pic/shirt.webp' }],
+    shop: { id: 'store-2', name: 'Kiki Lagos' },
+    likes: [],
+    product_subcategory_id: 11,
+    product_type_id: 44,
+  },
+];
+
+export const searchStores: StoreResult[] = [
+  {
+    id: 'a11501f1-a498-43d0-8113-3bb43cf7ae4b',
+    name: 'Dexha Fashion',
+    logo: 'profile-pic/Hb.webp',
+  },
+];
+
+export const searchData: SearchData = {
+  products: searchProducts,
+  stores: searchStores,
+};
+
+const searchEnvelope = (data: unknown) =>
+  HttpResponse.json({ status: true, message: 'Search results', data });
+
+export const getSearchSuccess = http.post(`${API_URL}/searchProducts`, () =>
+  searchEnvelope(searchData),
+);
+
+export const getSearchEmpty = http.post(`${API_URL}/searchProducts`, () =>
+  searchEnvelope({ products: null, stores: null }),
+);
+
+export const getSearchServerError = http.post(`${API_URL}/searchProducts`, () =>
   HttpResponse.json({ message: 'Server error' }, { status: 500 }),
 );
 
