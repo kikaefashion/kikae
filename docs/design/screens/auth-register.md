@@ -1,26 +1,28 @@
 # Screen spec — Auth completion (register, verify, reset, onboarding)
 
-F1b scope. Google sign-in is out of scope (later task, behind a flag). All routes live in the
-`(auth)` group (outside the tabs), use the centered-form template (see `login.md`), and set unique
-document titles. A signed-in user opening any of them is redirected away by the group guard
-(`src/app/_layout.tsx` `Stack.Protected`).
+F1b scope. Google sign-in is out of scope (later task, behind a flag). `/register`,
+`/verify-email`, `/forgot-password` and `/reset-password` live in the `(auth)` group (outside the
+tabs), use the centered-form template (see `login.md`), and set unique document titles. A signed-in
+user opening any of them is redirected away by the group guard (`src/app/_layout.tsx`
+`Stack.Protected`). `/onboarding` is a root route (not in `(auth)`) because it is shown after
+sign-in.
 
 ## Routes
 
-| Route              | Title                |
-| ------------------ | -------------------- |
-| `/register`        | Register             |
-| `/verify-email`    | Verify email         |
-| `/forgot-password` | Forgot password (R2) |
-| `/reset-password`  | Reset password (R2)  |
-| `/onboarding`      | Onboarding (R2)      |
+| Route              | Title                 |
+| ------------------ | --------------------- |
+| `/register`        | Register              |
+| `/verify-email`    | Verify email          |
+| `/forgot-password` | Forgot password (R2)  |
+| `/reset-password`  | Reset password (R2)   |
+| `/onboarding`      | Onboarding (R2, root) |
 
 ## Navigation state
 
-The email passed between steps lives in an in-memory store
-(`src/features/auth/verification-flow.ts`) — never in the URL, `localStorage`, or logs. A refresh
-mid-flow clears it and returns to the start of that flow. OTPs and passwords are never logged or
-stored.
+The email passed between steps (register → verify, forgot → reset, reset → login prefill) and the
+post-reset login banner live in an in-memory store (`src/features/auth/verification-flow.ts`) —
+never in the URL, `localStorage`, or logs. A refresh mid-flow clears them and returns to the start
+of that flow. OTPs and passwords are never logged or stored.
 
 ## Register (`/register`)
 
@@ -53,21 +55,29 @@ phone, address: "", referrer_code }`. Phone is normalized to `234,XXXXXXXXXX` on
 
 ## Forgot password (`/forgot-password`) — R2
 
-- Email field → `POST {apiUrl}/sendCode` `{ email }`. Always show a generic "if this email is
-  registered, we sent a code" message (no account-enumeration disclosure). Hold email in memory,
-  advance to `/reset-password`.
+- Email field + submit → `POST {apiUrl}/sendCode` `{ email }`. The outcome is always neutral
+  ("if this email is registered, we sent a code") — identical for known and unknown emails, so the
+  screen never discloses account existence (beyond what the backend already leaks). Holds the email
+  in memory and advances to `/reset-password`. No confirm dialog (this sends a code; it is not an
+  immediate reset).
 
 ## Reset password (`/reset-password`) — R2
 
-- `OtpInput` → `POST {apiUrl}/verifyCode` `{ email, code }` → returns the user `id` in `data`.
-- New password + confirm → `POST {apiUrl}/updatePassword` `{ id, password, confirmed }`.
-- Then `/login` (email pre-filled). Note: the backend does **not** re-check the code on
-  `updatePassword` (see `backlog.md`).
+- Reads the email from memory; if absent (direct visit / refresh), redirects to `/login`.
+- Shows "Enter the 6-digit code we sent to {email}" + `OtpInput` + Resend (60s UX cooldown, same as
+  R1 — the code has no expiry on the backend; do not claim otherwise).
+- One submit: `POST {apiUrl}/verifyCode` `{ email, code }` → user `id` in `data`, then
+  `POST {apiUrl}/updatePassword` `{ id, password, confirmed }` (new password + confirm, shared
+  password rules, show/hide, `autoComplete="new-password"`, paste allowed).
+- Success → `/login` with a neutral banner "Password updated. Log in with your new password." and
+  the email pre-filled. Never auto-login, never create a session. The backend does **not** re-check
+  the code on `updatePassword` (see `backlog.md`).
 
-## Onboarding (`/onboarding`) — R2
+## Onboarding (`/onboarding`) — R2 (root route, outside `(auth)`)
 
-- First-run 4-slide carousel (local, no API), "Start Shopping" → home, sets an "onboarded" flag;
-  Login / Skip links.
+- First-run 4-slide local carousel (no API). Shown once per install after the first sign-in (login
+  or registration); stores only a boolean "seen" flag (never account data), skippable.
+- "Start Shopping" (final slide) and "Skip" both set the flag and go home.
 
 ## Behavior rules
 
