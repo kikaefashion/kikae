@@ -78,6 +78,20 @@ export function ResultsGrid({
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [sheetOpen, setSheetOpen] = useState(false);
 
+  const products = data?.products ?? [];
+  const filtered = useMemo(
+    () => filterByDrilldown(products, params.sub, params.type),
+    [products, params.sub, params.type],
+  );
+  const filteredByFilters = useMemo(
+    () => applyFilters(filtered, params.filters),
+    [filtered, params.filters],
+  );
+  const sorted = useMemo(
+    () => sortProducts(filteredByFilters, params.sort),
+    [filteredByFilters, params.sort],
+  );
+
   if (isLoading && !data) return <ResultsSkeleton columns={columns} />;
   if (isError && !data) return <ErrorState onRetry={() => void refetch()} />;
   if (!data) return null;
@@ -97,18 +111,6 @@ export function ResultsGrid({
     selectedCategory?.name ??
     (isSearch ? params.q : 'Results');
 
-  const filtered = useMemo(
-    () => filterByDrilldown(data.products, params.sub, params.type),
-    [data.products, params.sub, params.type],
-  );
-  const filteredByFilters = useMemo(
-    () => applyFilters(filtered, params.filters),
-    [filtered, params.filters],
-  );
-  const sorted = useMemo(
-    () => sortProducts(filteredByFilters, params.sort),
-    [filteredByFilters, params.sort],
-  );
   const visible = sorted.slice(0, visibleCount);
   const hasMore = visible.length < sorted.length;
   const activeCount = countActiveFilters(params.filters);
@@ -335,6 +337,7 @@ export function ResultsGrid({
               selected
               icon="close"
               label={filter.label}
+              accessibilityLabel={filter.label}
               onPress={() => removeFilter(filter.key)}
             />
           ))}

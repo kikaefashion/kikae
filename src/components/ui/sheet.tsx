@@ -27,7 +27,7 @@ export interface SheetProps {
   /** Accessible name for the sheet (required — the sheet is labelled). */
   label: string;
   title: string;
-  children: ReactNode;
+  children?: ReactNode;
   /** Actions rendered at the bottom, above the safe area and keyboard. */
   footer?: ReactNode;
   /** Backdrop tap-to-dismiss; default true. */
@@ -102,7 +102,11 @@ export function Sheet({
     const panel = panelRef.current as unknown as HTMLElement | null;
 
     const focusTimer = setTimeout(() => {
-      panel?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)[0]?.focus();
+      (
+        panel?.querySelectorAll?.(FOCUSABLE_SELECTOR)?.[0] as
+          | HTMLElement
+          | undefined
+      )?.focus();
     }, 0);
 
     const onKeyDown = (event: KeyboardEvent) => {
