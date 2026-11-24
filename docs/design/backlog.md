@@ -41,6 +41,14 @@ what would change. None of these are in scope for the first rebuild pass.
   newest/rating/price only today).
 - **Masonry results** — variable-height image grid (perf fast-follow).
 - **Recent searches** — persist a small recent-search list (never logs search text server-side).
+- **Image search: multiple photos** — allow searching with more than one reference image.
+- **Image search: cropping before search** — crop the photo before upload.
+- **Image search: search from a product image** — start image search from an existing product photo.
+- **Image search: recent photo searches** — a short in-memory list of recent photo searches.
+- **Image search: server-side upload size + rate limit** — `/products/image-search` has no explicit
+  size/mime/rate limit in code (relies on PHP `upload_max_filesize`/`post_max_size`); add one.
+- **Image search: privacy-policy note** — the backend stores the uploaded image on the `public` disk
+  and sends it to OpenAI; add copy/link to the privacy policy before public launch.
 
 ## Product detail
 

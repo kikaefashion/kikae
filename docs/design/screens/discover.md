@@ -38,6 +38,61 @@ image-first; Discover is category-first, so the two never duplicate each other.
   button. TopBar icon → `/discover?focus=1`; on lg+ the TopBar shows the `SearchBar` itself.
 - Search text is user input: never logged, rendered as plain text only.
 
+## Image search (D3)
+
+Search by photo uploads an image to find visually similar products. The state lives **in memory
+only** — it is never in the URL (a photo cannot be a query param, and a refresh returns to normal
+Discover). The image is never persisted, logged or kept after the search; temporary files are
+removed.
+
+### Contract (UNVERIFIED-CODE)
+
+- `POST {apiUrl}/products/image-search` (public, no auth) → `ProductImageSearchController::search`.
+- **Body:** `multipart/form-data`, a single field `image` (Laravel `required|image`). Native sends
+  `{ uri, name, type }`; web sends a `Blob`. The app prepares JPEG (`image/jpeg`) before upload.
+  No other fields.
+- **Size limits:** the client rejects originals over **15 MB** before processing. The backend has
+  no explicit size/mime rule in code — it relies on PHP `upload_max_filesize` / `post_max_size`.
+- **Response (success):** `{ success: true, products: [...], message }` — `products` is a top-level
+  array of Product records, **not** wrapped in `data`, with **no `stores`**. Empty `products` means
+  no results.
+- **Response products differ from text search:** the controller uses
+  `without(['shop','ratings','reviews','likes','sizes','locations','coverages'])` and
+  `with(['media','product_category','product_subcategory','product_type'])`, so each product has
+  `id, name, price, old_price, units, thrift, media, product_*_id, product_*` relations but **no
+  `shop`, `ratings` or `likes`**. The card therefore shows no vendor/rating and an always
+  "Add to wishlist" heart (the heart still likes by product id).
+- **Failure responses:** `{ success: false, error: { code, message } }` HTTP 422 (AI failed, or
+  `NO_FASHION_ITEM` when no fashion item is detected); Laravel validation 422
+  `{ message, errors: { image } }`.
+- **Privacy:** the backend **stores** the uploaded image on the `public` disk
+  (`->store('search', 'public')` → `storage/search/`) and sends it to **OpenAI**
+  (`api.openai.com/v1/responses`, model `gpt-5.4-mini`) for analysis and ranking. The image is
+  therefore NOT "not saved" — the in-app notice is worded accordingly and a privacy-policy note is
+  fast-follow (backlog).
+
+### Flow
+
+- A **camera button** ("Search by photo", 44 px target) sits next to the search input. On phone it
+  opens a `Sheet` with **Take photo** / **Choose from library**; on web it opens the file chooser
+  directly (no camera). Camera/library permission is requested only when that option is tapped.
+- The selected image is resized + compressed on-device before upload: JPEG, longest side ≈1024 px,
+  quality ≈0.7, converting HEIC. Originals over 15 MB or non-image files are rejected before
+  processing.
+- A **preview with Cancel** shows while uploading; one upload at a time (synchronous in-flight lock).
+  Cancel aborts the request and deletes the temp file; leaving the screen aborts too. Retry never
+  re-picks — it reuses the prepared image.
+
+### Results
+
+- The same uniform 4:5 grid + `ProductCard` as text search, under a header **"Similar to your
+  photo"** with a small thumbnail and a **Clear** button. Clearing restores normal text search.
+- States: loading skeleton, **"No similar products found"** (try-again + a text-search link),
+  network/server error (Retry reuses the prepared image), permission denied (explanation + **Open
+  Settings**). Results and errors are announced through a polite live region. Guests allowed.
+- A short one-time notice before the first upload: "Your photo is sent to Kikae to find similar
+  products." iOS limited photo access works.
+
 ## Sort (client-side, no refetch)
 Applied over the returned set. Options: **Newest** (id desc, default), **Top rated** (avg rating
 desc), **Price low→high**, **Price high→low**. "Most popular" is deferred (needs `views`/
@@ -71,8 +126,8 @@ search endpoint returns no colour/size data and ignores those params (see backlo
 | -------------------------------------------------- | ---------------------------------- |
 | category drill-down, text search, sort             | masonry (perf)                     |
 | filters: price range, rating, thrift (client-side) | color & size filters (server-side) |
-| uniform grid, Load-more slicing                    | image search (D3)                  |
-|                                                    | recent searches                    |
+| uniform grid, Load-more slicing                    | recent searches                    |
+| image search (D3)                                  | saved filters, price histogram     |
 |                                                    | saved filters, price histogram     |
 
 ## States
