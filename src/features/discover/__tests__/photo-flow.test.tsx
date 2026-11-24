@@ -79,10 +79,11 @@ jest.mock('@react-native-community/netinfo', () => {
 const mockUseNetInfo = useNetInfo as jest.MockedFunction<typeof useNetInfo>;
 
 let mockParams: Record<string, string | string[] | undefined> = {};
+const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
   usePathname: () => '/discover',
-  router: { push: jest.fn() },
+  router: { push: (href: unknown) => mockPush(href) },
   Link: ({ children }: { children: ReactNode }) => children,
 }));
 
@@ -176,5 +177,12 @@ describe('Discover photo search (smoke)', () => {
     expect(
       await screen.findByRole('header', { name: 'Browse categories' }),
     ).toBeOnTheScreen();
+
+    // Image-search state is in memory only — the photo uri/name never
+    // reaches the URL (the SearchBar's own debounce may push "/discover").
+    const pushed = mockPush.mock.calls.map((call) => String(call[0])).join(' ');
+    expect(pushed).not.toContain('file://');
+    expect(pushed).not.toContain('pick.jpg');
+    expect(pushed).not.toContain('search.jpg');
   });
 });
