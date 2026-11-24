@@ -63,6 +63,7 @@ export function useImageSearch(): ImageSearch {
     setErrorKind(undefined);
     setResults([]);
     setPreviewUri(undefined);
+    setNoticeVisible(false);
   }, []);
 
   const upload = useCallback(

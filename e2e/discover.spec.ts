@@ -46,6 +46,44 @@ test.describe('discover', () => {
     ).toBeVisible();
   });
 
+  test('searches by photo, sees the preview/results header and clears', async ({
+    page,
+  }) => {
+    await openDiscoverAsGuest(page);
+
+    await expect(
+      page.getByRole('heading', { name: 'Browse categories' }),
+    ).toBeVisible();
+
+    // The camera button opens the web file chooser directly (no sheet).
+    const [fileChooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.getByRole('button', { name: 'Search by photo' }).click(),
+    ]);
+    await fileChooser.setFiles({
+      name: 'photo.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+        'base64',
+      ),
+    });
+
+    // The upload resolves via the typed /products/image-search mock.
+    await expect(
+      page.getByRole('heading', { name: 'Similar to your photo' }),
+    ).toBeVisible();
+    await expect(
+      page.getByText('Black Printed Tribal Pattern Hoodie').first(),
+    ).toBeVisible();
+
+    // Clear restores normal Discover.
+    await page.getByRole('button', { name: 'Clear' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Browse categories' }),
+    ).toBeVisible();
+  });
+
   test('filters by price, updates the URL and restores on refresh', async ({
     page,
   }) => {

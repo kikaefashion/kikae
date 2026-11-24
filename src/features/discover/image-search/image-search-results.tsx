@@ -150,7 +150,7 @@ export function ImageSearchResults({
         ) : (
           <View className="items-center gap-12 px-16 py-32">
             <Text variant="headline" color="fg" className="text-center">
-              Couldn't search that photo
+              {"Couldn't search that photo"}
             </Text>
             <Text
               variant="callout"
@@ -189,7 +189,7 @@ export function ImageSearchResults({
             className="text-center"
             accessibilityLiveRegion="polite"
           >
-            We couldn't find anything matching your photo.
+            {"We couldn't find anything matching your photo."}
           </Text>
           <Button variant="primary" onPress={onRetry}>
             Try again

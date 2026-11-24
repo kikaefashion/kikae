@@ -8,6 +8,7 @@ import {
   currentUser,
   freebie,
   home,
+  imageSearch,
   logistics,
   logisticStates,
   loginInvalid,
@@ -163,6 +164,14 @@ export async function mockBackend(
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(search),
+    });
+  });
+
+  await page.route(`${API_URL}/products/image-search`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(imageSearch),
     });
   });
 

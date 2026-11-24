@@ -132,6 +132,22 @@ const SearchEnvelopeSchema = z.object({
   }),
 });
 
+const ImageSearchProductSchema = z.object({
+  id: z.union([z.number().int(), z.string()]),
+  name: z.string(),
+  price: z.number(),
+  old_price: z.number().nullable(),
+  units: z.number().int(),
+  thrift: z.boolean().nullable(),
+  media: z.array(z.object({ url: z.string().nullable() })),
+});
+
+const ImageSearchResponseSchema = z.object({
+  success: z.boolean(),
+  products: z.array(ImageSearchProductSchema),
+  message: z.string().optional(),
+});
+
 const MediaSchema = z.object({
   url: z.string().nullable(),
 });
@@ -340,39 +356,43 @@ const PaymentQuoteSchema = z.object({
   }),
 });
 
-const OrderItemSchema = z.object({
+const OrderProductSchema = z.object({
   name: z.string(),
-  units: z.number().int(),
-  unit_price: z.number(),
-  subtotal: z.number(),
-  size: z.string().nullable().optional(),
-  color: z.string().nullable().optional(),
-  media_url: z.string().nullable().optional(),
-});
-
-const OrderDeliverySchema = z.object({
-  logistic_name: z.string().nullable().optional(),
-  area: z.string().nullable().optional(),
-  city: z.string().nullable().optional(),
-  state: z.string().nullable().optional(),
-  address: z.string().nullable().optional(),
-  transportation_fee: z.union([z.number(), z.string()]),
+  media: z.array(z.object({ url: z.string().nullable() })).nullable().optional(),
 });
 
 const OrderTransactionSchema = z.object({
   tx_ref: z.string(),
-  order_total: z.union([z.number(), z.string()]),
-  logistic_fee: z.union([z.number(), z.string()]),
-  amount_paid: z.union([z.number(), z.string()]),
+  order_total: z.union([z.number(), z.string()]).nullable().optional(),
+  logistic_fee: z.union([z.number(), z.string()]).nullable().optional(),
+  amount_paid: z.union([z.number(), z.string()]).nullable().optional(),
 });
 
 const OrderSchema = z.object({
   id: z.union([z.number().int(), z.string()]),
   status: z.string(),
   created_at: z.string(),
-  item: OrderItemSchema,
-  delivery: OrderDeliverySchema,
-  transaction: OrderTransactionSchema,
+  name: z.string().nullable().optional(),
+  units: z.number().int(),
+  price: z.number(),
+  product: OrderProductSchema.nullable().optional(),
+  sizes: z.array(z.object({ size: z.string() })).nullable().optional(),
+  color: z.array(z.object({ name: z.string() })).nullable().optional(),
+  logistic: z
+    .array(
+      z.object({
+        name: z.string().nullable().optional(),
+        logistic_name: z.string().nullable().optional(),
+        area: z.string().nullable().optional(),
+      }),
+    )
+    .nullable()
+    .optional(),
+  city: z.string().nullable().optional(),
+  state: z.string().nullable().optional(),
+  delivery_address: z.string().nullable().optional(),
+  transportation_fee: z.union([z.number(), z.string()]).nullable().optional(),
+  transaction: OrderTransactionSchema.nullable().optional(),
 });
 
 const OrdersEnvelopeSchema = z.object({
@@ -392,6 +412,7 @@ export const loginUnverified = load('login-unverified.json', LoginErrorSchema);
 export const currentUser = load('current-user.json', CurrentUserEnvelopeSchema);
 export const categories = load('categories.json', CategoriesEnvelopeSchema);
 export const search = load('search.json', SearchEnvelopeSchema);
+export const imageSearch = load('search-image.json', ImageSearchResponseSchema);
 export const home = load('home.json', HomeEnvelopeSchema);
 export const banners = load('banners.json', BannerEnvelopeSchema);
 export const product = load('product.json', ProductEnvelopeSchema);

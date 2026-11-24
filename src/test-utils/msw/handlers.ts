@@ -10,6 +10,7 @@ import type { PaymentQuote } from '@/api/endpoints/payment-quote';
 import type { Category, HomeData, Product } from '@/api/endpoints/home';
 import type { ProductDetail } from '@/api/endpoints/product';
 import type { SearchData, SearchProduct, StoreResult } from '@/api/endpoints/search';
+import type { ImageSearchProduct } from '@/features/discover/image-search/schema';
 
 /** Matches the test env in `jest.setup.ts` (`EXPO_PUBLIC_API_URL`). */
 export const API_URL = 'https://api.test';
@@ -508,6 +509,34 @@ export const getSearchEmpty = http.post(`${API_URL}/searchProducts`, () =>
 
 export const getSearchServerError = http.post(`${API_URL}/searchProducts`, () =>
   HttpResponse.json({ message: 'Server error' }, { status: 500 }),
+);
+
+/** Image-search fixtures (typed from `ImageSearchProduct`). No shop/ratings/likes. */
+export const imageSearchProducts: ImageSearchProduct[] = [
+  {
+    id: 243,
+    name: 'Black Printed Tribal Pattern Hoodie',
+    price: 20000,
+    old_price: 27000,
+    units: 5,
+    thrift: false,
+    media: [{ url: 'profile-pic/Qu1w5.webp' }],
+  },
+];
+
+export const getImageSearchSuccess = http.post(
+  `${API_URL}/products/image-search`,
+  () =>
+    HttpResponse.json({
+      success: true,
+      products: imageSearchProducts,
+      message: 'Products found.',
+    }),
+);
+
+export const getImageSearchEmpty = http.post(
+  `${API_URL}/products/image-search`,
+  () => HttpResponse.json({ success: true, products: [] }),
 );
 
 export const likeProductSuccess = http.post(`${API_URL}/likeProduct`, () =>

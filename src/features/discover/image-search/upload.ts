@@ -19,9 +19,33 @@ interface NativeFile {
   type: string;
 }
 
-async function uriToBlob(uri: string): Promise<Blob> {
+export async function uriToBlob(uri: string): Promise<Blob> {
   const response = await fetch(uri);
   return response.blob();
+}
+
+/**
+ * Builds the multipart body. Native appends the `{ uri, name, type }` file
+ * object React Native's FormData accepts; web appends a `Blob`. No totals or
+ * extra fields.
+ */
+export async function buildUploadBody(
+  prepared: PreparedImage,
+  platform: 'native' | 'web',
+): Promise<FormData> {
+  const formData = new FormData();
+  if (platform === 'web') {
+    const blob = await uriToBlob(prepared.uri);
+    formData.append('image', blob, prepared.name);
+  } else {
+    const file: NativeFile = {
+      uri: prepared.uri,
+      name: prepared.name,
+      type: prepared.type,
+    };
+    formData.append('image', file as unknown as Blob);
+  }
+  return formData;
 }
 
 function readErrorCode(json: unknown): string | undefined {
@@ -45,18 +69,10 @@ export async function uploadImage(
   prepared: PreparedImage,
   signal?: AbortSignal,
 ): Promise<ImageSearchData> {
-  const formData = new FormData();
-  if (Platform.OS === 'web') {
-    const blob = await uriToBlob(prepared.uri);
-    formData.append('image', blob, prepared.name);
-  } else {
-    const file: NativeFile = {
-      uri: prepared.uri,
-      name: prepared.name,
-      type: prepared.type,
-    };
-    formData.append('image', file as unknown as Blob);
-  }
+  const formData = await buildUploadBody(
+    prepared,
+    Platform.OS === 'web' ? 'web' : 'native',
+  );
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), IMAGE_SEARCH_TIMEOUT_MS);
