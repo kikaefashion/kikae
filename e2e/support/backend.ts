@@ -21,7 +21,10 @@ import {
 import {
   confirmVerificationCodeSuccess,
   registerSuccess,
+  sendCodeSuccess,
   sendVerificationCodeSuccess,
+  updatePasswordSuccess,
+  verifyCodeSuccess,
 } from '../fixtures/auth';
 
 /**
@@ -45,6 +48,11 @@ export async function mockBackend(
   page: Page,
   login: LoginMock = 'success',
 ): Promise<void> {
+  // Mark onboarding as seen so auth tests exercise the post-onboarding path.
+  await page.addInitScript(() => {
+    window.localStorage.setItem('kikae.onboarding.seen', '1');
+  });
+
   // Registered first → checked last (Playwright checks the newest route first).
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url());
@@ -106,6 +114,30 @@ export async function mockBackend(
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(confirmVerificationCodeSuccess),
+    });
+  });
+
+  await page.route(`${API_URL}/sendCode`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(sendCodeSuccess),
+    });
+  });
+
+  await page.route(`${API_URL}/verifyCode`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(verifyCodeSuccess),
+    });
+  });
+
+  await page.route(`${API_URL}/updatePassword`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(updatePasswordSuccess),
     });
   });
 

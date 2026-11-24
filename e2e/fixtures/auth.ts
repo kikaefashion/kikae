@@ -37,3 +37,22 @@ export const confirmVerificationCodeSuccess = load(
   'confirm-verification-code.json',
   VerificationEnvelopeSchema,
 );
+
+const ResetVerifyEnvelopeSchema = z.object({
+  status: z.boolean(),
+  message: z.string(),
+  data: z.object({ id: z.union([z.number().int(), z.string()]) }),
+});
+
+export const sendCodeSuccess = load(
+  'send-code.json',
+  VerificationEnvelopeSchema,
+);
+export const verifyCodeSuccess = load(
+  'verify-code.json',
+  ResetVerifyEnvelopeSchema,
+);
+export const updatePasswordSuccess = load(
+  'update-password.json',
+  VerificationEnvelopeSchema,
+);
