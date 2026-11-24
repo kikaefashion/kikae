@@ -26,6 +26,7 @@ export * from './radio';
 export * from './screen-header';
 export * from './search-bar';
 export * from './section-header';
+export * from './sheet';
 export * from './select';
 export * from './skeleton';
 export * from './switch';
