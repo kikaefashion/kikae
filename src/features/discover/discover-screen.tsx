@@ -40,7 +40,9 @@ export function DiscoverScreen() {
   }
 
   const commitSearch = (value: string) => {
-    router.push(discoverHref({ q: value.trim() || undefined }));
+    router.push(
+      discoverHref({ q: value.trim() || undefined, filters: params.filters }),
+    );
   };
 
   return (

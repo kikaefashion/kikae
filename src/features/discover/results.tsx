@@ -1,5 +1,5 @@
 import { Link, router, usePathname, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 
 import type { ProductCategory } from '@/api/endpoints/categories';
@@ -7,6 +7,7 @@ import type { SearchData, SearchProduct } from '@/api/endpoints/search';
 import { getUserId } from '@/api/identity';
 import { useSessionStatus } from '@/session/session-store';
 import { Avatar } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { focusRing, TOUCH_TARGET } from '@/components/ui/constants';
@@ -24,6 +25,15 @@ import { useLikeProduct } from '@/features/home/use-like-product';
 import { useColumnCount } from '@/utils/layout';
 import { mediaUrl } from '@/utils/media-url';
 
+import { FilterSheet } from './filter-sheet';
+import {
+  activeFilters,
+  applyFilters,
+  countActiveFilters,
+  EMPTY_FILTERS,
+  type ActiveFilter,
+  type DiscoverFilters,
+} from './filters';
 import {
   filterByDrilldown,
   SORT_OPTIONS,
@@ -31,7 +41,11 @@ import {
   toCardProduct,
   type SortOption,
 } from './selectors';
-import { discoverHref, type DiscoverParams } from './use-discover-params';
+import {
+  discoverHref,
+  type DiscoverHrefOverrides,
+  type DiscoverParams,
+} from './use-discover-params';
 
 const PAGE_SIZE = 20;
 
@@ -62,6 +76,7 @@ export function ResultsGrid({
   const pathname = usePathname();
   const like = useLikeProduct(userId);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   if (isLoading && !data) return <ResultsSkeleton columns={columns} />;
   if (isError && !data) return <ErrorState onRetry={() => void refetch()} />;
@@ -82,11 +97,23 @@ export function ResultsGrid({
     selectedCategory?.name ??
     (isSearch ? params.q : 'Results');
 
-  const filtered = filterByDrilldown(data.products, params.sub, params.type);
-  const sorted = sortProducts(filtered, params.sort);
+  const filtered = useMemo(
+    () => filterByDrilldown(data.products, params.sub, params.type),
+    [data.products, params.sub, params.type],
+  );
+  const filteredByFilters = useMemo(
+    () => applyFilters(filtered, params.filters),
+    [filtered, params.filters],
+  );
+  const sorted = useMemo(
+    () => sortProducts(filteredByFilters, params.sort),
+    [filteredByFilters, params.sort],
+  );
   const visible = sorted.slice(0, visibleCount);
   const hasMore = visible.length < sorted.length;
-  const fullyEmpty = sorted.length === 0 && data.stores.length === 0;
+  const activeCount = countActiveFilters(params.filters);
+  const activeList = activeFilters(params.filters);
+  const noFilteredResults = sorted.length === 0 && activeCount > 0;
   const savingId = like.isPending ? like.variables : null;
 
   const onHeartPress = (product: SearchProduct) => {
@@ -99,26 +126,48 @@ export function ResultsGrid({
     like.mutate(product.id);
   };
 
+  const navigate = (overrides: DiscoverHrefOverrides = {}): Href =>
+    discoverHref({
+      q: params.q || undefined,
+      category: params.category,
+      sub: params.sub,
+      type: params.type,
+      sort: params.sort,
+      ...overrides,
+    });
+
   const backTarget: Href | null = isSearch
     ? null
     : params.type
-      ? discoverHref({ category: params.category, sub: params.sub })
+      ? navigate({ type: undefined })
       : params.sub
-        ? discoverHref({ category: params.category })
+        ? navigate({ sub: undefined })
         : params.category
           ? discoverHref({})
           : null;
 
   const updateSort = (value: string | number) =>
-    router.push(
-      discoverHref({
-        q: params.q || undefined,
-        category: params.category,
-        sub: params.sub,
-        type: params.type,
-        sort: value as SortOption,
-      }),
-    );
+    router.push(navigate({ sort: value as SortOption }));
+
+  const applyFiltersCommit = (next: DiscoverFilters) => {
+    router.push(navigate({ filters: next }));
+    setSheetOpen(false);
+  };
+
+  const clearFilters = () => {
+    router.push(navigate({ filters: EMPTY_FILTERS }));
+    setSheetOpen(false);
+  };
+
+  const removeFilter = (key: ActiveFilter['key']) => {
+    const next: DiscoverFilters = { ...params.filters };
+    if (key === 'thrift') {
+      next.thrift = false;
+    } else {
+      next[key] = undefined;
+    }
+    router.push(navigate({ filters: next }));
+  };
 
   const header = (
     <View className="gap-16">
@@ -179,12 +228,7 @@ export function ResultsGrid({
                 label={item.name}
                 selected={String(item.id) === params.sub}
                 onPress={() =>
-                  router.push(
-                    discoverHref({
-                      category: params.category,
-                      sub: String(item.id),
-                    }),
-                  )
+                  router.push(navigate({ sub: String(item.id), type: undefined }))
                 }
               />
             )}
@@ -208,15 +252,7 @@ export function ResultsGrid({
                 role="category"
                 label={item.name}
                 selected={String(item.id) === params.type}
-                onPress={() =>
-                  router.push(
-                    discoverHref({
-                      category: params.category,
-                      sub: params.sub,
-                      type: String(item.id),
-                    }),
-                  )
-                }
+                onPress={() => router.push(navigate({ type: String(item.id) }))}
               />
             )}
           />
@@ -262,60 +298,126 @@ export function ResultsGrid({
         </View>
       ) : null}
 
-      <Select
-        label="Sort"
-        value={params.sort}
-        options={SORT_OPTIONS}
-        onValueChange={updateSort}
-      />
+      <View className="flex-row items-end gap-8">
+        <View className="flex-1">
+          <Select
+            label="Sort"
+            value={params.sort}
+            options={SORT_OPTIONS}
+            onValueChange={updateSort}
+          />
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            activeCount > 0 ? `Filters, ${activeCount} active` : 'Filters'
+          }
+          onPress={() => setSheetOpen(true)}
+          className={`h-48 flex-row items-center gap-8 rounded-full border border-line-strong bg-surface px-16 ${focusRing}`}
+          style={({ pressed }) =>
+            pressed ? { opacity: 0.7, transform: [{ scale: 0.96 }] } : null
+          }
+        >
+          <Icon name="options" size={20} color="icon" aria-hidden />
+          <Text variant="callout" color="fg" weight="medium">
+            Filters
+          </Text>
+          {activeCount > 0 ? <Badge count={activeCount} /> : null}
+        </Pressable>
+      </View>
+
+      {activeList.length > 0 ? (
+        <View className="flex-row flex-wrap items-center gap-8">
+          {activeList.map((filter) => (
+            <Chip
+              key={filter.key}
+              role="filter"
+              selected
+              icon="close"
+              label={filter.label}
+              onPress={() => removeFilter(filter.key)}
+            />
+          ))}
+          <Button variant="text" size="sm" onPress={clearFilters}>
+            Clear all
+          </Button>
+        </View>
+      ) : null}
+
+      <Text
+        variant="footnote"
+        color="fg-muted"
+        accessibilityLiveRegion="polite"
+      >
+        {sorted.length} {sorted.length === 1 ? 'result' : 'results'}
+      </Text>
     </View>
   );
 
   return (
-    <FlatList
-      key={`results-${columns}`}
-      data={visible}
-      numColumns={columns}
-      keyExtractor={(item) => String(item.id)}
-      columnWrapperStyle={columns > 1 ? { gap: 16 } : undefined}
-      contentContainerStyle={{ padding: 16, gap: 16 }}
-      ListHeaderComponent={header}
-      ListEmptyComponent={
-        fullyEmpty ? (
-          <EmptyState
-            title={isSearch ? `No results for "${params.q}"` : 'No products found'}
-            hint={
-              isSearch
-                ? "We couldn't find anything matching your search."
-                : 'There are no products listed here yet.'
-            }
-            variant={isSearch ? 'no-results' : 'default'}
-            actionLabel={isSearch ? 'Clear search' : undefined}
-            onActionPress={
-              isSearch ? () => router.push(discoverHref({})) : undefined
-            }
+    <>
+      <FlatList
+        key={`results-${columns}`}
+        data={visible}
+        numColumns={columns}
+        keyExtractor={(item) => String(item.id)}
+        columnWrapperStyle={columns > 1 ? { gap: 16 } : undefined}
+        contentContainerStyle={{ padding: 16, gap: 16 }}
+        ListHeaderComponent={header}
+        ListEmptyComponent={
+          sorted.length === 0 ? (
+            noFilteredResults ? (
+              <EmptyState
+                title="No products match your filters"
+                hint="Try removing a filter."
+                variant="no-results"
+                actionLabel="Clear filters"
+                onActionPress={clearFilters}
+              />
+            ) : isSearch ? (
+              <EmptyState
+                title={`No results for "${params.q}"`}
+                hint="We couldn't find anything matching your search."
+                variant="no-results"
+                actionLabel="Clear search"
+                onActionPress={() => router.push(discoverHref({}))}
+              />
+            ) : (
+              <EmptyState
+                title="No products found"
+                hint="There are no products listed here yet."
+              />
+            )
+          ) : undefined
+        }
+        ListFooterComponent={
+          hasMore ? (
+            <Button
+              variant="secondary"
+              onPress={() => setVisibleCount((count) => count + PAGE_SIZE)}
+            >
+              Load more
+            </Button>
+          ) : undefined
+        }
+        renderItem={({ item }) => (
+          <ProductCard
+            product={toCardProduct(item)}
+            liked={isLikedBy(item.likes, userId)}
+            saving={savingId === item.id}
+            onLikePress={() => onHeartPress(item)}
           />
-        ) : undefined
-      }
-      ListFooterComponent={
-        hasMore ? (
-          <Button
-            variant="secondary"
-            onPress={() => setVisibleCount((count) => count + PAGE_SIZE)}
-          >
-            Load more
-          </Button>
-        ) : undefined
-      }
-      renderItem={({ item }) => (
-        <ProductCard
-          product={toCardProduct(item)}
-          liked={isLikedBy(item.likes, userId)}
-          saving={savingId === item.id}
-          onLikePress={() => onHeartPress(item)}
-        />
-      )}
-    />
+        )}
+      />
+      <FilterSheet
+        visible={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        filters={params.filters}
+        products={filtered}
+        onApply={applyFiltersCommit}
+        onReset={clearFilters}
+      />
+    </>
   );
 }
 
