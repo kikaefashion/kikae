@@ -10,6 +10,12 @@ import type { PaymentQuote } from '@/api/endpoints/payment-quote';
 import type { Category, HomeData, Product } from '@/api/endpoints/home';
 import type { ProductDetail } from '@/api/endpoints/product';
 import type { SearchData, SearchProduct, StoreResult } from '@/api/endpoints/search';
+import type {
+  Follow,
+  StoreDetail,
+  StoreProduct,
+  StoreSummary,
+} from '@/api/endpoints/stores';
 import type { ImageSearchProduct } from '@/features/discover/image-search/schema';
 
 /** Matches the test env in `jest.setup.ts` (`EXPO_PUBLIC_API_URL`). */
@@ -810,6 +816,155 @@ export const getBannersServerError = http.get(`${API_URL}/banners/all`, () =>
 
 export const getBannersStatusFalse = http.get(`${API_URL}/banners/all`, () =>
   HttpResponse.json({ status: false, message: 'failed' }),
+);
+
+/** Store fixtures (typed from `stores.ts` schemas). No private owner fields. */
+export const storeSummaries: StoreSummary[] = [
+  {
+    id: 'a11501f1-a498-43d0-8113-3bb43cf7ae4b',
+    name: 'Dexha Fashion',
+    primary_media: 'profile-pic/Hb.webp',
+    logo: 'profile-pic/cover.webp',
+  },
+  {
+    id: 'store-2',
+    name: 'Kiki Lagos',
+    primary_media: null,
+    logo: 'profile-pic/kiki.webp',
+  },
+];
+
+export const storeDetail: StoreDetail = {
+  id: 'a11501f1-a498-43d0-8113-3bb43cf7ae4b',
+  name: 'Dexha Fashion',
+  logo: 'profile-pic/cover.webp',
+  primary_media: 'profile-pic/Hb.webp',
+  description: 'Trendy streetwear and made-in-Nigeria pieces.',
+  address: '12 Broad Street, Lagos Island',
+  phone: '234,8000000000',
+  views: 120,
+  user_id: 9,
+};
+
+export const storeProducts: StoreProduct[] = [
+  {
+    id: 243,
+    name: 'Black Printed Tribal Pattern Hoodie',
+    price: 20000,
+    old_price: 27000,
+    units: 5,
+    thrift: false,
+    ratings: [{ rating: 4 }],
+    media: [{ url: 'profile-pic/Qu1w5.webp' }],
+    shop: {
+      id: 'a11501f1-a498-43d0-8113-3bb43cf7ae4b',
+      name: 'Dexha Fashion',
+    },
+    likes: [],
+  },
+  {
+    id: 244,
+    name: 'Glam bridal makeup',
+    price: 25000,
+    old_price: null,
+    units: -1,
+    thrift: null,
+    isMakeup: true,
+    ratings: [],
+    media: [{ url: 'profile-pic/makeup.webp' }],
+    shop: {
+      id: 'a11501f1-a498-43d0-8113-3bb43cf7ae4b',
+      name: 'Dexha Fashion',
+    },
+    likes: [],
+  },
+];
+
+export const storeFollowers: Follow[] = [
+  { id: 1, store_id: 'a11501f1-a498-43d0-8113-3bb43cf7ae4b', user_id: 7 },
+];
+
+export const storeLikes = [{ id: 1 }, { id: 2 }];
+
+export const getStoresSuccess = http.get(`${API_URL}/getStores`, () =>
+  HttpResponse.json({ status: true, message: 'ok', data: storeSummaries }),
+);
+
+export const getStoresEmpty = http.get(`${API_URL}/getStores`, () =>
+  HttpResponse.json({ status: true, message: 'ok', data: [] }),
+);
+
+export const getStoresServerError = http.get(`${API_URL}/getStores`, () =>
+  HttpResponse.json({ message: 'Server error' }, { status: 500 }),
+);
+
+export const getStoreSuccess = http.get(`${API_URL}/store/get/:id`, () =>
+  HttpResponse.json({ success: true, store: storeDetail }),
+);
+
+export const getStoreNotFound = http.get(`${API_URL}/store/get/:id`, () =>
+  HttpResponse.json({ message: 'Store not found!' }, { status: 404 }),
+);
+
+export const getStoreServerError = http.get(`${API_URL}/store/get/:id`, () =>
+  HttpResponse.json({ message: 'Server error' }, { status: 500 }),
+);
+
+export const getStoreProductsSuccess = http.post(
+  `${API_URL}/getStoreProducts`,
+  () => HttpResponse.json({ status: true, message: 'ok', data: storeProducts }),
+);
+
+export const getStoreProductsEmpty = http.post(
+  `${API_URL}/getStoreProducts`,
+  () => HttpResponse.json({ status: true, message: 'ok', data: [] }),
+);
+
+export const getStoreProductsServerError = http.post(
+  `${API_URL}/getStoreProducts`,
+  () => HttpResponse.json({ message: 'Server error' }, { status: 500 }),
+);
+
+export const getStoreFollowersSuccess = http.post(
+  `${API_URL}/getFollowers`,
+  () => HttpResponse.json({ status: true, message: 'ok', data: storeFollowers }),
+);
+
+export const getStoreFollowersEmpty = http.post(
+  `${API_URL}/getFollowers`,
+  () => HttpResponse.json({ status: true, message: 'ok', data: [] }),
+);
+
+export const getStoreLikesSuccess = http.post(`${API_URL}/getStoreLikes`, () =>
+  HttpResponse.json({ status: true, message: 'ok', data: storeLikes }),
+);
+
+export const followStoreSuccess = http.post(`${API_URL}/storeFollower`, () =>
+  HttpResponse.json({
+    status: true,
+    message: 'You are now following this store.',
+    data: storeFollowers,
+  }),
+);
+
+export const followStoreAlreadyFollowing = http.post(
+  `${API_URL}/storeFollower`,
+  () =>
+    HttpResponse.json({
+      status: false,
+      message: 'You are currently following this store.',
+      data: storeFollowers,
+    }),
+);
+
+export const unfollowStoreSuccess = http.post(
+  `${API_URL}/deleteFollowing`,
+  () =>
+    HttpResponse.json({
+      status: true,
+      message: 'Successfully unfollowed store.',
+      data: [],
+    }),
 );
 
 /** Default handlers registered in `jest.setup.ts`. */

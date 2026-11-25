@@ -22,6 +22,10 @@ export interface Capabilities {
   customSizeEnabled: boolean;
   /** Custom orders list/detail entry — deferred (F13); hidden behind this flag. */
   customOrdersEnabled: boolean;
+  /** Storefront Runway tab — deferred until the Runway feature (F5) exists. */
+  storeRunwayEnabled: boolean;
+  /** Storefront owner-only vendor tabs (Dashboard, Orders, Banks) — vendor track. */
+  vendorToolsEnabled: boolean;
 }
 
 export const capabilities: Capabilities = {
@@ -33,4 +37,6 @@ export const capabilities: Capabilities = {
   cartEnabled: true,
   customSizeEnabled: false,
   customOrdersEnabled: false,
+  storeRunwayEnabled: false,
+  vendorToolsEnabled: false,
 };

@@ -19,6 +19,7 @@ import {
   product,
   productGallery,
   search,
+  store,
 } from '../fixtures';
 import {
   confirmVerificationCodeSuccess,
@@ -337,6 +338,40 @@ export async function mockBackend(
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(paymentQuote),
+    });
+  });
+
+  // Storefront: a single store whose product list mixes a product and a makeup
+  // service, so the Products / Makeup tab split can be asserted end-to-end.
+  await page.route(/\/store\/get\//, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: true, store: store.store }),
+    });
+  });
+
+  await page.route(`${API_URL}/getStoreProducts`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ status: true, message: 'ok', data: store.products }),
+    });
+  });
+
+  await page.route(`${API_URL}/getFollowers`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ status: true, message: 'ok', data: store.followers }),
+    });
+  });
+
+  await page.route(`${API_URL}/getStoreLikes`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ status: true, message: 'ok', data: store.likes }),
     });
   });
 

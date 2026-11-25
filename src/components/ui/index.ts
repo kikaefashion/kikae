@@ -16,6 +16,7 @@ export * from './image';
 export * from './inline-banner';
 export * from './input';
 export * from './loading';
+export * from './makeup-service-card';
 export * from './modal-backdrop';
 export * from './offline-state';
 export * from './otp-input';

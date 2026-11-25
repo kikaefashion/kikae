@@ -401,6 +401,55 @@ const OrdersEnvelopeSchema = z.object({
   data: z.array(OrderSchema),
 });
 
+const StoreProductSchema = z.object({
+  id: z.union([z.number().int(), z.string()]),
+  name: z.string(),
+  price: z.number(),
+  old_price: z.number().nullable(),
+  units: z.number().int(),
+  thrift: z.boolean().nullable(),
+  ratings: z.array(z.object({ rating: z.number() })),
+  media: z.array(z.object({ url: z.string().nullable() })),
+  shop: z
+    .object({
+      id: z.union([z.number().int(), z.string()]),
+      name: z.string(),
+    })
+    .nullable(),
+  likes: z.array(
+    z.object({
+      user_id: z.union([z.number().int(), z.string()]),
+      like: z.union([z.boolean(), z.number()]),
+    }),
+  ),
+  isMakeup: z.union([z.boolean(), z.number(), z.null()]).optional(),
+});
+
+const StoreDetailSchema = z.object({
+  id: z.union([z.number().int(), z.string()]),
+  name: z.string(),
+  logo: z.string().nullable(),
+  primary_media: z.string().nullable(),
+  description: z.string().nullable().optional(),
+  address: z.string().nullable().optional(),
+  phone: z.string().nullable().optional(),
+  views: z.number().int().nonnegative().optional(),
+  user_id: z.union([z.number().int(), z.string()]).nullable().optional(),
+});
+
+const StoreFixtureSchema = z.object({
+  store: StoreDetailSchema,
+  products: z.array(StoreProductSchema),
+  followers: z.array(
+    z.object({
+      id: z.union([z.number().int(), z.string()]),
+      store_id: z.union([z.number().int(), z.string()]),
+      user_id: z.union([z.number().int(), z.string()]),
+    }),
+  ),
+  likes: z.array(z.object({ id: z.union([z.number().int(), z.string()]) })),
+});
+
 function load<T>(filename: string, schema: z.ZodType<T>): T {
   const raw = readFileSync(join(FIXTURES_DIR, filename), 'utf8');
   return schema.parse(JSON.parse(raw));
@@ -431,6 +480,7 @@ export const areas = load('areas.json', AreasEnvelopeSchema);
 export const logistics = load('logistics.json', LogisticsEnvelopeSchema);
 export const paymentQuote = load('payment-quote.json', PaymentQuoteSchema);
 export const orders = load('orders.json', OrdersEnvelopeSchema);
+export const store = load('store.json', StoreFixtureSchema);
 
 export type CurrentUser = z.infer<typeof CurrentUserSchema>;
 export type ProductCategory = z.infer<typeof ProductCategorySchema>;
@@ -439,3 +489,5 @@ export type CartLine = z.infer<typeof CartLineSchema>;
 export type LogisticOption = z.infer<typeof LogisticOptionSchema>;
 export type PaymentQuote = z.infer<typeof PaymentQuoteSchema>;
 export type Order = z.infer<typeof OrderSchema>;
+export type StoreProduct = z.infer<typeof StoreProductSchema>;
+export type StoreDetail = z.infer<typeof StoreDetailSchema>;

@@ -11,6 +11,8 @@ describe('capabilities', () => {
       cartEnabled: true,
       customSizeEnabled: false,
       customOrdersEnabled: false,
+      storeRunwayEnabled: false,
+      vendorToolsEnabled: false,
     });
   });
 });
