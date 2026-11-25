@@ -64,6 +64,21 @@ what would change. None of these are in scope for the first rebuild pass.
 - **Makeup booking** — a booking flow for `isMakeup` products (coverage + availability are read-only
   today).
 
+## Storefront
+
+- **Runway tab** — render the store's Runway videos tab once the Runway feature (F5) exists;
+  the registry entry stays hidden behind `storeRunwayEnabled: false` until then, then it
+  reuses that feature's list filtered by store.
+- **Vendor tabs (Dashboard, Orders, Banks)** — owner-only tab-strip entries behind
+  `vendorToolsEnabled: false`; their content is built by the vendor track.
+- **Per-tab product count** — show a count per tab (Products / Makeup) once the counts are
+  cheap to derive from the single product list.
+- **Store share** — re-add the share action (web `navigator.share` / native sheet) once a
+  canonical store URL strategy is chosen.
+
+Owner-only tab visibility is UX only — the vendor endpoints (orders, banks) have no
+authorization, so the real protection is the backend release gate below.
+
 ## Custom orders (F13)
 
 - **Customer cancellation** — allow the customer to cancel a custom order before the vendor
