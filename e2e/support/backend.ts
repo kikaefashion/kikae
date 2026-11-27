@@ -18,6 +18,7 @@ import {
   paymentQuote,
   product,
   productGallery,
+  runway,
   search,
   store,
 } from '../fixtures';
@@ -372,6 +373,59 @@ export async function mockBackend(
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({ status: true, message: 'ok', data: store.likes }),
+    });
+  });
+
+  // Runway ("Boomerang") feed: list, stores cache, like/unlike.
+  await page.route(`${API_URL}/getStores`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        status: true,
+        message: 'ok',
+        data: [
+          {
+            id: 'a11501f1-a498-43d0-8113-3bb43cf7ae4b',
+            name: 'Dexha Fashion',
+            primary_media: null,
+            logo: null,
+          },
+          { id: 'store-2', name: 'Kiki Lagos', primary_media: null, logo: null },
+        ],
+      }),
+    });
+  });
+
+  await page.route(`${API_URL}/getBoomerangs`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(runway),
+    });
+  });
+
+  await page.route(`${API_URL}/runway/like`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        status: true,
+        message: 'Liked successfully.',
+        data: { liked: true, total_likes: 2 },
+      }),
+    });
+  });
+
+  await page.route(`${API_URL}/runway/unlike`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        status: true,
+        message: 'Unliked successfully.',
+        data: { liked: false, total_likes: 0 },
+      }),
     });
   });
 

@@ -450,6 +450,53 @@ const StoreFixtureSchema = z.object({
   likes: z.array(z.object({ id: z.union([z.number().int(), z.string()]) })),
 });
 
+const RunwayProductSchema = z.object({
+  id: z.union([z.number().int(), z.string()]),
+  name: z.string(),
+  price: z.number(),
+  old_price: z.number().nullable(),
+  status: z.string(),
+  units: z.number().int(),
+  isMakeup: z.union([z.boolean(), z.number(), z.null()]).optional(),
+  thrift: z.boolean().nullable(),
+  media: z.array(z.object({ url: z.string().nullable() })),
+});
+
+const RunwayCommentSchema = z.object({
+  id: z.union([z.number().int(), z.string()]),
+  user_id: z.union([z.number().int(), z.string()]),
+  parent_id: z.union([z.number().int(), z.string()]).nullable().optional(),
+  comment: z.string(),
+  created_at: z.string(),
+  user: z.object({
+    id: z.union([z.number().int(), z.string()]),
+    fname: z.string(),
+    lname: z.string(),
+    profilePic: z.string().nullable().optional(),
+  }),
+});
+
+const RunwayVideoSchema = z.object({
+  id: z.union([z.number().int(), z.string()]),
+  store_id: z.union([z.number().int(), z.string()]),
+  url: z.string(),
+  compression_status: z.string().optional(),
+  title: z.string().nullable().optional(),
+  description: z.string().nullable().optional(),
+  created_at: z.string(),
+  likes_count: z.number().int().nonnegative().optional(),
+  comments_count: z.number().int().nonnegative().optional(),
+  products: z.array(z.object({ product: RunwayProductSchema })),
+  comments: z.array(RunwayCommentSchema),
+  likes: z.array(z.object({ user_id: z.union([z.number().int(), z.string()]) })),
+});
+
+const RunwayEnvelopeSchema = z.object({
+  status: z.boolean(),
+  message: z.string(),
+  data: z.array(RunwayVideoSchema),
+});
+
 function load<T>(filename: string, schema: z.ZodType<T>): T {
   const raw = readFileSync(join(FIXTURES_DIR, filename), 'utf8');
   return schema.parse(JSON.parse(raw));
@@ -481,6 +528,7 @@ export const logistics = load('logistics.json', LogisticsEnvelopeSchema);
 export const paymentQuote = load('payment-quote.json', PaymentQuoteSchema);
 export const orders = load('orders.json', OrdersEnvelopeSchema);
 export const store = load('store.json', StoreFixtureSchema);
+export const runway = load('runway.json', RunwayEnvelopeSchema);
 
 export type CurrentUser = z.infer<typeof CurrentUserSchema>;
 export type ProductCategory = z.infer<typeof ProductCategorySchema>;
