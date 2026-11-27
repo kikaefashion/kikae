@@ -19,4 +19,10 @@ export const queryKeys = {
     ['paymentQuote', products] as const,
   orders: ['orders'] as const,
   order: (id: string | number) => ['orders', id] as const,
+  stores: ['stores'] as const,
+  store: (id: string | number) => ['stores', id] as const,
+  storeProducts: (id: string | number) => ['stores', id, 'products'] as const,
+  storeFollowers: (id: string | number) => ['stores', id, 'followers'] as const,
+  storeLikes: (id: string | number) => ['stores', id, 'likes'] as const,
+  runway: ['runway'] as const,
 };

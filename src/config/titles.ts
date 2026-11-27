@@ -27,6 +27,7 @@ export const PAGE_TITLES = {
   freebies: 'Freebies',
   orders: 'Orders',
   support: 'Contact support',
+  settings: 'Settings',
   designSystem: 'Design system',
 } as const;
 

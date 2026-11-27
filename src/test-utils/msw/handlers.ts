@@ -9,6 +9,7 @@ import type { LogisticOption, LogisticState } from '@/api/endpoints/delivery';
 import type { PaymentQuote } from '@/api/endpoints/payment-quote';
 import type { Category, HomeData, Product } from '@/api/endpoints/home';
 import type { ProductDetail } from '@/api/endpoints/product';
+import type { RunwayVideo } from '@/api/endpoints/runway';
 import type { SearchData, SearchProduct, StoreResult } from '@/api/endpoints/search';
 import type {
   Follow,
@@ -966,6 +967,208 @@ export const unfollowStoreSuccess = http.post(
       data: [],
     }),
 );
+/** Runway ("Boomerang") fixtures. */
+
+export const runwayVideo: RunwayVideo = {
+  id: 24,
+  store_id: 'store-2',
+  url: 'videos/example-24.mp4',
+  compression_status: 'compressed',
+  title: 'Test',
+  description: 'Testing',
+  created_at: '2026-05-29T05:41:03.000000Z',
+  likes_count: 1,
+  comments_count: 1,
+  products: [
+    {
+      product: {
+        id: 242,
+        name: 'Beige Short Sleeve Polo Shirt',
+        price: 0,
+        old_price: 0,
+        status: 'approved',
+        units: 4,
+        isMakeup: false,
+        thrift: true,
+        media: [{ url: 'profile-pic/product.webp' }],
+      },
+    },
+  ],
+  comments: [
+    {
+      id: 43,
+      user_id: 264,
+      parent_id: 0,
+      comment: 'This is a comment',
+      created_at: '2026-10-07T04:50:42.000000Z',
+      user: { id: 264, fname: 'Test', lname: 'User', profilePic: null },
+    },
+  ],
+  likes: [{ user_id: 264 }],
+};
+
+export const runwayVideoTwo: RunwayVideo = {
+  ...runwayVideo,
+  id: 25,
+  store_id: 'a11501f1-a498-43d0-8113-3bb43cf7ae4b',
+  title: 'Second video',
+  description: '',
+  compression_status: 'skipped',
+  likes_count: 0,
+  comments_count: 0,
+  comments: [],
+  likes: [],
+};
+
+/**
+ * Raw payload (UNVERIFIED-CODE shape) that embeds private store-owner data the
+ * schema must drop: `products[].product.shop` (owner `user`, `subscriptions`,
+ * other `videos`), product `ratings`/`reviews`/`likes`, `store_products`, and
+ * comment `user.email` + `updated_at`. The second video's `skipped`
+ * compression_status must NOT hide it.
+ */
+export const runwayRawData = [
+  {
+    id: 24,
+    store_id: 'store-2',
+    url: 'videos/example-24.mp4',
+    compression_status: 'compressed',
+    original_size_bytes: 1938572,
+    compressed_size_bytes: 1907761,
+    title: 'Test',
+    description: 'Testing',
+    created_at: '2026-05-29T05:41:03.000000Z',
+    likes_count: 1,
+    comments_count: 1,
+    products: [
+      {
+        id: 44,
+        runway_id: 24,
+        product_id: 242,
+        product: {
+          id: 242,
+          name: 'Beige Short Sleeve Polo Shirt',
+          price: 0,
+          old_price: 0,
+          status: 'approved',
+          units: 4,
+          isMakeup: 0,
+          thrift: true,
+          media: [{ id: 671, url: 'profile-pic/product.webp' }],
+          shop: {
+            id: '00000000-0000-4000-8000-000000000002',
+            name: 'PRIVATE SHOP NAME',
+            user: { fname: 'Sample', lname: 'Owner', email: 'owner@example.com' },
+            subscriptions: [{ id: 1 }],
+            videos: [{ id: 9, url: 'videos/other.mp4' }],
+          },
+          ratings: [{ id: 1, rating: 5 }],
+          reviews: [{ id: 1, review: 'private review' }],
+          likes: [{ id: 1, user_id: 5 }],
+        },
+      },
+    ],
+    comments: [
+      {
+        id: 43,
+        user_id: 264,
+        runway_id: 24,
+        parent_id: 0,
+        comment: 'This is a comment',
+        created_at: '2026-10-07T04:50:42.000000Z',
+        updated_at: '2026-10-07T04:50:42.000000Z',
+        user: {
+          id: 264,
+          fname: 'Test',
+          lname: 'User',
+          email: 'test@example.com',
+          profilePic: null,
+        },
+      },
+    ],
+    store_products: [{ id: 999, name: 'Private product' }],
+    likes: [{ id: 7, user_id: 264, runway_id: 24 }],
+  },
+  {
+    id: 25,
+    store_id: 'a11501f1-a498-43d0-8113-3bb43cf7ae4b',
+    url: 'videos/example-25.mp4',
+    compression_status: 'skipped',
+    title: 'Second video',
+    description: null,
+    created_at: '2026-05-30T05:41:03.000000Z',
+    likes_count: 0,
+    comments_count: 0,
+    products: [],
+    comments: [],
+    store_products: [],
+    likes: [],
+  },
+];
+
+export const getRunwaySuccess = http.post(`${API_URL}/getBoomerangs`, () =>
+  HttpResponse.json({ status: true, message: 'ok', data: runwayRawData }),
+);
+
+export const getRunwayEmpty = http.post(`${API_URL}/getBoomerangs`, () =>
+  HttpResponse.json({ status: true, message: 'ok', data: [] }),
+);
+
+export const getRunwayServerError = http.post(`${API_URL}/getBoomerangs`, () =>
+  HttpResponse.json({ message: 'Server error' }, { status: 500 }),
+);
+
+export const runwayLikeSuccess = http.post(`${API_URL}/runway/like`, () =>
+  HttpResponse.json({
+    status: true,
+    message: 'Liked successfully.',
+    data: { liked: true, total_likes: 2 },
+  }),
+);
+
+export const runwayUnlikeSuccess = http.post(`${API_URL}/runway/unlike`, () =>
+  HttpResponse.json({
+    status: true,
+    message: 'Unliked successfully.',
+    data: { liked: false, total_likes: 0 },
+  }),
+);
+
+export const runwayLikeFailure = http.post(`${API_URL}/runway/like`, () =>
+  HttpResponse.json({ status: false, message: 'failed' }),
+);
+
+export const storeRunwayCommentSuccess = http.post(
+  `${API_URL}/storeRunwayComments`,
+  () =>
+    HttpResponse.json({
+      status: true,
+      message: 'Comment made successfully.',
+      data: {
+        id: 99,
+        user_id: 1,
+        runway_id: 24,
+        parent_id: 0,
+        comment: 'A new comment',
+        created_at: '2026-11-25T00:00:00.000000Z',
+        updated_at: '2026-11-25T00:00:00.000000Z',
+        user: {
+          id: 1,
+          fname: 'Ada',
+          lname: 'Okafor',
+          email: 'ada@example.com',
+          profilePic: null,
+        },
+      },
+    }),
+);
+
+export const storeRunwayCommentFailure = http.post(
+  `${API_URL}/storeRunwayComments`,
+  () => HttpResponse.json({ status: false, message: 'failed' }),
+);
+
+
 
 /** Default handlers registered in `jest.setup.ts`. */
 export const handlers = [
