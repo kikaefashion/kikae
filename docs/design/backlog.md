@@ -191,6 +191,33 @@ store.balance − unsettledAmount`). See `docs/backend-findings.md` (Backlog che
 - **Revisit the fourth weight** — Poppins ships 300 and 600 too; add one only if a real design need
   (e.g. 600 for small bold labels) justifies the extra file size.
 
+## Runway (F5)
+
+Fast-follow (after the first Runway pass):
+
+- **Home runway rail** — a horizontal rail of runway videos on Home (the old app's
+  `HomeRunwayVideos`), reusing this feed's list filtered to a handful.
+- **Store Runway tab** — flip `storeRunwayEnabled` on and render the store's videos by filtering this
+  feed by `store_id` (reuses the feed + list endpoint via `getStoreBoomerangs`).
+- **Web chevron buttons** — visible up/down buttons (the old web app had them) in addition to the
+  keyboard arrows.
+- **Comment deletion** — the backend has `POST /deleteRunwayComment` (owner-only); add the delete UI.
+- **`getRunwayComments`** — fresh comment fetch (today the sheet reads the embedded `comments[]`).
+- **Thumbnails / posters** — the backend has none; add them to avoid a blank frame before the first
+  frame renders.
+- **`searchBoomerangs`** — a runway search surface.
+
+Backend items:
+
+- **P0 — runway auth** — `/runway/like`, `/runway/unlike`, `/runway/like/toggle`, `/runway/likes`,
+  `/storeRunwayComments`, `/updateRunwayComment`, `/deleteRunwayComment` have no auth and trust a
+  client-supplied `user_id` (spoofable; the "owner" check on update/delete is the same client id).
+  The app sends the real signed-in id via the identity module and treats server checks as
+  non-authoritative, but the backend must enforce `auth:sanctum` + ownership.
+- **Confirm `compression_status`** — the backend repo copy predates the deployed one; confirm the full
+  value set and whether `url` is always the playable file (today the app treats all statuses as
+  playable and does not declare the size fields).
+
 ## Testing & tooling
 
 - **Route smoke tests (Playwright)** — once Playwright is set up in CI, add real browser smoke
