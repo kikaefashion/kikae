@@ -33,6 +33,10 @@ export const PAGE_TITLES = {
   terms: 'Terms',
   privacy: 'Privacy policy',
   designSystem: 'Design system',
+  account: 'Account',
+  addresses: 'Addresses',
+  wishlist: 'Wishlist',
+  deleteAccount: 'Delete account',
 } as const;
 
 export type PageTitleKey = keyof typeof PAGE_TITLES;

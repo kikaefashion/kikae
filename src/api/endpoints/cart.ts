@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { request, requestData } from '../client';
-import { bool, id, money } from '../helpers';
+import { bool, id, money, units } from '../helpers';
 import { getUserId } from '../identity';
 
 /** Coerces a missing or `null` list to `[]` — the backend nulls empty relations. */
@@ -18,7 +18,7 @@ const CartProductSchema = z.object({
   name: z.string(),
   price: money,
   old_price: money.nullable(),
-  units: z.coerce.number().int().nonnegative(),
+  units,
   status: z.string(),
   isMakeup: bool.optional().default(false),
   thrift: bool.nullable(),

@@ -98,6 +98,39 @@ export function fetchRunway(signal?: AbortSignal): Promise<RunwayVideo[]> {
   });
 }
 
+/**
+ * Light row schema for the storefront Runway tab: only the fields a text row
+ * renders (`id, store_id, title, description, created_at, likes_count,
+ * comments_count`). The heavy feed fields (`url`, `products`, `comments`,
+ * `likes`) are dropped so they never reach state.
+ */
+export const StoreRunwayRowSchema = z.object({
+  id,
+  store_id: id,
+  title: text,
+  description: text,
+  created_at: dateTime,
+  likes_count: z.coerce.number().int().nonnegative().optional().default(0),
+  comments_count: z.coerce.number().int().nonnegative().optional().default(0),
+});
+
+export type StoreRunwayRow = z.infer<typeof StoreRunwayRowSchema>;
+
+export function fetchStoreRunway(
+  storeId: string | number,
+  signal?: AbortSignal,
+): Promise<StoreRunwayRow[]> {
+  return requestData({
+    base: 'api',
+    path: '/getBoomerangs',
+    method: 'POST',
+    body: { store_id: storeId },
+    auth: false,
+    signal,
+    dataSchema: list(StoreRunwayRowSchema),
+  });
+}
+
 export interface RunwayLikeResult {
   liked: boolean;
   totalLikes: number;

@@ -1,4 +1,5 @@
 import type { SearchProduct } from '@/api/endpoints/search';
+import type { MakeupServiceCardService } from '@/components/ui/makeup-service-card';
 import type { ProductCardProduct } from '@/components/ui/product-card';
 import { mediaUrl } from '@/utils/media-url';
 
@@ -55,6 +56,18 @@ export function toCardProduct(product: SearchProduct): ProductCardProduct {
     units: product.units,
     thrift: product.thrift,
     ratings: product.ratings.map((rating) => ({ rating: rating.rating })),
+    imageUrl: mediaUrl(product.media[0]?.url ?? null),
+  };
+}
+
+/** Maps a makeup search product to the shape `MakeupServiceCard` renders. */
+export function toMakeupCardService(
+  product: SearchProduct,
+): MakeupServiceCardService {
+  return {
+    id: product.id,
+    name: product.name,
+    price: product.price,
     imageUrl: mediaUrl(product.media[0]?.url ?? null),
   };
 }

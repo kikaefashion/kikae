@@ -29,14 +29,19 @@ export type RegisterResult =
   | { kind: 'success' }
   | { kind: 'email-exists' }
   | { kind: 'network' }
+  | { kind: 'timeout' }
   | { kind: 'unknown' };
 
-export async function register(input: RegisterInput): Promise<RegisterResult> {
+export async function register(
+  input: RegisterInput,
+  options?: { timeoutMs?: number },
+): Promise<RegisterResult> {
   try {
     const json = await request({
       base: 'auth',
       path: '/register',
       method: 'POST',
+      timeoutMs: options?.timeoutMs,
       body: {
         email: input.email,
         lname: input.lname,
@@ -54,7 +59,10 @@ export async function register(input: RegisterInput): Promise<RegisterResult> {
       : { kind: 'unknown' };
   } catch (error) {
     if (isApiError(error)) {
-      if (error.kind === 'network' || error.kind === 'timeout') {
+      if (error.kind === 'timeout') {
+        return { kind: 'timeout' };
+      }
+      if (error.kind === 'network') {
         return { kind: 'network' };
       }
       // Laravel 422: the only expected server-side validation failure is the

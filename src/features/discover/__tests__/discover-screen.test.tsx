@@ -153,6 +153,28 @@ describe('DiscoverScreen', () => {
     ).toBeOnTheScreen();
   });
 
+  it('excludes makeup services from the browse grid', async () => {
+    server.use(getCategoriesSuccess, getSearchSuccess);
+    mockParams = { category: '1' };
+    await render(<DiscoverScreen />);
+
+    expect(
+      await screen.findByText('Black Printed Tribal Pattern Hoodie'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Glam bridal makeup')).toBeNull();
+  });
+
+  it('keeps makeup services in search results as a service card (no heart)', async () => {
+    server.use(getSearchSuccess);
+    mockParams = { q: 'hoodie' };
+    await render(<DiscoverScreen />);
+
+    expect(await screen.findByText('Glam bridal makeup')).toBeOnTheScreen();
+    expect(screen.getAllByRole('button', { name: 'Add to wishlist' })).toHaveLength(
+      2,
+    );
+  });
+
   it('shows an error state with Retry', async () => {
     server.use(getSearchServerError);
     mockParams = { q: 'hoodie' };
@@ -246,7 +268,7 @@ describe('DiscoverScreen', () => {
       await screen.findByText('Black Printed Tribal Pattern Hoodie'),
     ).toBeOnTheScreen();
     expect(screen.queryByText('White linen shirt')).toBeNull();
-    expect(screen.getByText('1 result')).toBeOnTheScreen();
+    expect(screen.getByText('2 results')).toBeOnTheScreen();
     expect(
       screen.getByRole('button', { name: 'Filters, 1 active' }),
     ).toBeOnTheScreen();

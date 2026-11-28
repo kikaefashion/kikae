@@ -16,6 +16,7 @@ import {
   getStoreLikesSuccess,
   getStoreNotFound,
   getStoreProductsSuccess,
+  getStoreRunwaySuccess,
   getStoreServerError,
   getStoreSuccess,
   storeProducts,
@@ -214,5 +215,15 @@ describe('StoreScreen', () => {
 
     expect(mockReplace).toHaveBeenCalledWith('/store/store-1?tab=makeup');
     expect(calls).toBe(1);
+  });
+
+  it('shows the store runway tab with the flag on and renders video rows', async () => {
+    mockUseLocalSearchParams.mockReturnValue({ id: 'store-1', tab: 'runway' });
+    server.use(...storeHandlers, getStoreRunwaySuccess);
+    await render(<StoreScreen />);
+
+    await screen.findByText('Trendy streetwear and made-in-Nigeria pieces.');
+    expect(screen.getByRole('tab', { name: 'Runway' })).toBeOnTheScreen();
+    expect(await screen.findByText('Bridal glam tutorial')).toBeOnTheScreen();
   });
 });

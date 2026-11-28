@@ -49,6 +49,10 @@ export default function RootLayout() {
         <Stack.Screen name="notifications" />
         <Stack.Screen name="orders/index" />
         <Stack.Screen name="orders/[id]" />
+        <Stack.Screen name="account/index" />
+        <Stack.Screen name="account/delete" />
+        <Stack.Screen name="addresses" />
+        <Stack.Screen name="wishlist" />
         <Stack.Screen name="store/runway_videos/[id]" />
         <Stack.Screen name="support" />
         <Stack.Screen name="settings" />

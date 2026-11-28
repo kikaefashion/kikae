@@ -18,6 +18,7 @@ export type LoginResult =
   | { kind: 'invalid' }
   | { kind: 'unverified' }
   | { kind: 'network' }
+  | { kind: 'timeout' }
   | { kind: 'unknown' };
 
 /**
@@ -28,12 +29,14 @@ export type LoginResult =
 export async function login(
   email: string,
   password: string,
+  options?: { timeoutMs?: number },
 ): Promise<LoginResult> {
   try {
     const json = await request({
       base: 'auth',
       path: '/login',
       method: 'POST',
+      timeoutMs: options?.timeoutMs,
       body: { email, password },
     });
 
@@ -49,11 +52,13 @@ export async function login(
 
     return { kind: 'unknown' };
   } catch (error) {
-    if (
-      isApiError(error) &&
-      (error.kind === 'network' || error.kind === 'timeout')
-    ) {
-      return { kind: 'network' };
+    if (isApiError(error)) {
+      if (error.kind === 'timeout') {
+        return { kind: 'timeout' };
+      }
+      if (error.kind === 'network') {
+        return { kind: 'network' };
+      }
     }
     return { kind: 'unknown' };
   }

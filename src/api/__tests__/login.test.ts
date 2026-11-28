@@ -40,6 +40,14 @@ describe('login', () => {
     });
   });
 
+  it('maps a hanging request to timeout, not network', async () => {
+    server.use(http.post(`${AUTH_URL}/login`, () => new Promise(() => {})));
+
+    await expect(
+      login('ada@example.com', 'password', { timeoutMs: 20 }),
+    ).resolves.toEqual({ kind: 'timeout' });
+  });
+
   it('maps an unexpected body to unknown', async () => {
     server.use(
       http.post(`${AUTH_URL}/login`, () => HttpResponse.json({ foo: 'bar' })),

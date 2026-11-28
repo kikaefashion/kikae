@@ -43,13 +43,16 @@ const FIELD_ORDER: (keyof ResetPasswordFormValues)[] = [
 export function ResetPasswordScreen() {
   const router = useRouter();
   const [email] = useState<string | null>(() => getPendingResetEmail());
+  const [step, setStep] = useState<'verify' | 'new-password'>('verify');
+  const [userId, setUserId] = useState<string | number | null>(null);
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
   const [resendError, setResendError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -83,33 +86,50 @@ export function ResetPasswordScreen() {
     return null;
   }
 
-  const runSubmit = async (values: ResetPasswordFormValues) => {
+  const verify = async () => {
+    if (code.length !== 6) {
+      setCodeError('Enter the 6-digit code.');
+      return;
+    }
+    setCodeError(null);
+    setOffline(false);
+    setTimedOut(false);
+    setVerifying(true);
+
+    const result = await verifyResetCode(email, code);
+    setVerifying(false);
+
+    switch (result.kind) {
+      case 'success':
+        setUserId(result.userId);
+        setStep('new-password');
+        break;
+      case 'wrong-code':
+      case 'unknown':
+        setCodeError("That code isn't right. Check and try again.");
+        break;
+      case 'network':
+        setOffline(true);
+        break;
+      case 'timeout':
+        setTimedOut(true);
+        break;
+    }
+  };
+
+  const runUpdate = async (values: ResetPasswordFormValues) => {
+    if (userId == null) return;
     setFormError(null);
     setOffline(false);
     setTimedOut(false);
-    setSubmitting(true);
-
-    const verify = await verifyResetCode(email, code);
-    if (verify.kind !== 'success') {
-      setSubmitting(false);
-      if (verify.kind === 'wrong-code') {
-        setCodeError("That code isn't right. Check and try again.");
-      } else if (verify.kind === 'network') {
-        setOffline(true);
-      } else if (verify.kind === 'timeout') {
-        setTimedOut(true);
-      } else {
-        setFormError('Something went wrong. Please try again.');
-      }
-      return;
-    }
+    setResetting(true);
 
     const update = await updatePassword(
-      verify.userId,
+      userId,
       values.password,
       values.confirmed,
     );
-    setSubmitting(false);
+    setResetting(false);
 
     switch (update) {
       case 'success':
@@ -132,17 +152,14 @@ export function ResetPasswordScreen() {
     }
   };
 
-  const submit = () => {
-    if (code.length !== 6) {
-      setCodeError('Enter the 6-digit code.');
-      return;
-    }
-    setCodeError(null);
-    void handleSubmit(runSubmit, (invalidErrors) => {
+  const submitUpdate = () => {
+    void handleSubmit(runUpdate, (invalidErrors) => {
       const first = FIELD_ORDER.find((field) => invalidErrors[field]);
       if (first) setFocus(first);
     })();
   };
+
+  const retry = step === 'verify' ? verify : submitUpdate;
 
   const resend = async () => {
     if (cooldown > 0) return;
@@ -178,7 +195,7 @@ export function ResetPasswordScreen() {
             Kikae
           </Text>
           <Text variant="title-1" color="fg" accessibilityRole="header">
-            Reset password
+            {step === 'verify' ? 'Reset password' : 'Create new password'}
           </Text>
         </View>
 
@@ -189,7 +206,7 @@ export function ResetPasswordScreen() {
               label="You're offline — check your connection"
               actionLabel="Retry"
               onActionPress={() => {
-                void submit();
+                void retry();
               }}
             />
           ) : null}
@@ -200,7 +217,7 @@ export function ResetPasswordScreen() {
               label="The server took too long to respond. Please try again."
               actionLabel="Retry"
               onActionPress={() => {
-                void submit();
+                void retry();
               }}
             />
           ) : null}
@@ -215,99 +232,115 @@ export function ResetPasswordScreen() {
             </Text>
           ) : null}
 
-          <Text variant="callout" color="fg-muted" className="text-center">
-            Enter the 6-digit code we sent to {email}
-          </Text>
-
-          <OtpInput
-            value={code}
-            onChange={setCode}
-            error={codeError ?? undefined}
-          />
-
-          <View className="flex-row items-center justify-center gap-4">
-            <Text variant="callout" color="fg-muted">
-              Didn&apos;t receive the code?
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: cooldown > 0 }}
-              disabled={cooldown > 0}
-              onPress={() => void resend()}
-              style={{ minHeight: TOUCH_TARGET, justifyContent: 'center' }}
-            >
-              <Text
-                variant="callout"
-                color={cooldown > 0 ? 'fg-disabled' : 'fg'}
-                weight="medium"
-                className="underline"
-              >
-                {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend'}
+          {step === 'verify' ? (
+            <>
+              <Text variant="callout" color="fg-muted" className="text-center">
+                Enter the 6-digit code we sent to {email}
               </Text>
-            </Pressable>
-          </View>
 
-          {resendError ? (
-            <Text
-              variant="footnote"
-              color="error"
-              accessibilityLiveRegion="polite"
-            >
-              {resendError}
-            </Text>
-          ) : null}
-
-          <Input
-            label="New password"
-            autoComplete="new-password"
-            textContentType="newPassword"
-            secureTextEntry={!showPassword}
-            returnKeyType="next"
-            error={errors.password?.message}
-            editable={!submitting}
-            onSubmitEditing={() => setFocus('confirmed')}
-            {...register('password')}
-            onChangeText={(text) => setValue('password', text)}
-            trailing={
-              <IconButton
-                icon={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                label={showPassword ? 'Hide password' : 'Show password'}
-                onPress={() => setShowPassword((value) => !value)}
+              <OtpInput
+                value={code}
+                onChange={setCode}
+                error={codeError ?? undefined}
               />
-            }
-          />
 
-          <Input
-            label="Confirm password"
-            autoComplete="new-password"
-            textContentType="newPassword"
-            secureTextEntry={!showConfirm}
-            returnKeyType="done"
-            error={errors.confirmed?.message}
-            editable={!submitting}
-            onSubmitEditing={() => {
-              void submit();
-            }}
-            {...register('confirmed')}
-            onChangeText={(text) => setValue('confirmed', text)}
-            trailing={
-              <IconButton
-                icon={showConfirm ? 'eye-off-outline' : 'eye-outline'}
-                label={showConfirm ? 'Hide password' : 'Show password'}
-                onPress={() => setShowConfirm((value) => !value)}
+              <View className="flex-row items-center justify-center gap-4">
+                <Text variant="callout" color="fg-muted">
+                  Didn&apos;t receive the code?
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: cooldown > 0 }}
+                  disabled={cooldown > 0}
+                  onPress={() => void resend()}
+                  style={{ minHeight: TOUCH_TARGET, justifyContent: 'center' }}
+                >
+                  <Text
+                    variant="callout"
+                    color={cooldown > 0 ? 'fg-disabled' : 'fg'}
+                    weight="medium"
+                    className="underline"
+                  >
+                    {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend'}
+                  </Text>
+                </Pressable>
+              </View>
+
+              {resendError ? (
+                <Text
+                  variant="footnote"
+                  color="error"
+                  accessibilityLiveRegion="polite"
+                >
+                  {resendError}
+                </Text>
+              ) : null}
+
+              <Button
+                size="lg"
+                loading={verifying}
+                onPress={() => {
+                  void verify();
+                }}
+              >
+                {verifying ? 'Verifying…' : 'Verify code'}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Input
+                label="New password"
+                autoComplete="new-password"
+                textContentType="newPassword"
+                secureTextEntry={!showPassword}
+                returnKeyType="next"
+                error={errors.password?.message}
+                editable={!resetting}
+                onSubmitEditing={() => setFocus('confirmed')}
+                {...register('password')}
+                onChangeText={(text) => setValue('password', text)}
+                trailing={
+                  <IconButton
+                    icon={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    label={showPassword ? 'Hide password' : 'Show password'}
+                    onPress={() => setShowPassword((value) => !value)}
+                  />
+                }
               />
-            }
-          />
 
-          <Button
-            size="lg"
-            loading={submitting}
-            onPress={() => {
-              void submit();
-            }}
-          >
-            {submitting ? 'Resetting…' : 'Reset password'}
-          </Button>
+              <Input
+                label="Confirm password"
+                autoComplete="new-password"
+                textContentType="newPassword"
+                secureTextEntry={!showConfirm}
+                returnKeyType="done"
+                error={errors.confirmed?.message}
+                editable={!resetting}
+                onSubmitEditing={() => {
+                  void submitUpdate();
+                }}
+                {...register('confirmed')}
+                onChangeText={(text) => setValue('confirmed', text)}
+                trailing={
+                  <IconButton
+                    icon={showConfirm ? 'eye-off-outline' : 'eye-outline'}
+                    label={showConfirm ? 'Hide password' : 'Show password'}
+                    onPress={() => setShowConfirm((value) => !value)}
+                  />
+                }
+              />
+
+              <Button
+                size="lg"
+                loading={resetting}
+                onPress={() => {
+                  void submitUpdate();
+                }}
+              >
+                {resetting ? 'Resetting…' : 'Reset password'}
+              </Button>
+            </>
+          )}
 
           <Link href="/login" asChild>
             <Pressable

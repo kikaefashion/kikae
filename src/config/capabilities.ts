@@ -26,6 +26,8 @@ export interface Capabilities {
   storeRunwayEnabled: boolean;
   /** Storefront owner-only vendor tabs (Dashboard, Orders, Banks) — vendor track. */
   vendorToolsEnabled: boolean;
+  /** Wishlist screen + Profile "Wishlist" row — needs liked_by_me + a liked-products endpoint. */
+  wishlistEnabled: boolean;
 }
 
 export const capabilities: Capabilities = {
@@ -37,6 +39,7 @@ export const capabilities: Capabilities = {
   cartEnabled: true,
   customSizeEnabled: false,
   customOrdersEnabled: false,
-  storeRunwayEnabled: false,
+  storeRunwayEnabled: true,
   vendorToolsEnabled: false,
+  wishlistEnabled: false,
 };

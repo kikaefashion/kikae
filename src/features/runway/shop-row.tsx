@@ -7,9 +7,13 @@ import { Price } from '@/components/ui/price';
 import { Text } from '@/components/ui/text';
 import { mediaUrl } from '@/utils/media-url';
 
+import { dedupeById } from './selectors';
+
 /** "Shop the look" row of tagged products, each linking to `/product/[id]`. */
 export function ShopRow({ products }: { products: RunwayVideo['products'] }) {
-  if (products.length === 0) return null;
+  // A product can be tagged twice on the same video; dedupe so each Link has a unique key.
+  const unique = dedupeById(products, ({ product }) => product.id);
+  if (unique.length === 0) return null;
 
   return (
     <View className="gap-8">
@@ -17,7 +21,7 @@ export function ShopRow({ products }: { products: RunwayVideo['products'] }) {
         Shop the look
       </Text>
       <View className="flex-row gap-8">
-        {products.map(({ product }) => {
+        {unique.map(({ product }) => {
           const image = mediaUrl(product.media[0]?.url ?? null);
           return (
             <Link

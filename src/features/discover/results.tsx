@@ -15,12 +15,14 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Icon } from '@/components/ui/icon';
 import { InlineBanner } from '@/components/ui/inline-banner';
+import { MakeupServiceCard } from '@/components/ui/makeup-service-card';
 import { ProductCard } from '@/components/ui/product-card';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { resolveHeartAction, requireAuth } from '@/features/auth/require-auth';
 import { isLikedBy } from '@/features/home/selectors';
+import { isMakeupService } from '@/features/store/selectors';
 import { useLikeProduct } from '@/features/home/use-like-product';
 import { useColumnCount } from '@/utils/layout';
 import { mediaUrl } from '@/utils/media-url';
@@ -39,6 +41,7 @@ import {
   SORT_OPTIONS,
   sortProducts,
   toCardProduct,
+  toMakeupCardService,
   type SortOption,
 } from './selectors';
 import {
@@ -83,9 +86,17 @@ export function ResultsGrid({
     () => filterByDrilldown(products, params.sub, params.type),
     [products, params.sub, params.type],
   );
+  // DECISION: the browse grid excludes makeup services; search keeps them.
+  const withoutMakeup = useMemo(
+    () =>
+      isSearch
+        ? filtered
+        : filtered.filter((product) => !isMakeupService(product)),
+    [filtered, isSearch],
+  );
   const filteredByFilters = useMemo(
-    () => applyFilters(filtered, params.filters),
-    [filtered, params.filters],
+    () => applyFilters(withoutMakeup, params.filters),
+    [withoutMakeup, params.filters],
   );
   const sorted = useMemo(
     () => sortProducts(filteredByFilters, params.sort),
@@ -403,14 +414,18 @@ export function ResultsGrid({
             </Button>
           ) : undefined
         }
-        renderItem={({ item }) => (
-          <ProductCard
-            product={toCardProduct(item)}
-            liked={isLikedBy(item.likes, userId)}
-            saving={savingId === item.id}
-            onLikePress={() => onHeartPress(item)}
-          />
-        )}
+        renderItem={({ item }) =>
+          isMakeupService(item) ? (
+            <MakeupServiceCard service={toMakeupCardService(item)} />
+          ) : (
+            <ProductCard
+              product={toCardProduct(item)}
+              liked={isLikedBy(item.likes, userId)}
+              saving={savingId === item.id}
+              onLikePress={() => onHeartPress(item)}
+            />
+          )
+        }
       />
       <FilterSheet
         visible={sheetOpen}

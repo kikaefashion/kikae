@@ -19,15 +19,27 @@ export interface PreparedImage {
   sizeBytes: number;
 }
 
+export interface PrepareOptions {
+  /** Longest-side target; defaults to 1024 (image search). */
+  targetLongestSide?: number;
+  /** Output filename; defaults to `search.jpg`. */
+  name?: string;
+  /** Output MIME type; defaults to `image/jpeg`. */
+  type?: string;
+}
+
 const IMAGE_TYPE_RE = /^image\//i;
 
 /**
  * Validates the picked image (non-image and >15 MB originals are rejected
  * before processing) and resizes + compresses it on-device to JPEG: longest
- * side ≈1024 px, quality ≈0.7 (which also converts HEIC). Returns the prepared
- * uri, name, type, size and dimensions.
+ * side ≈1024 px (or `options.targetLongestSide`), quality ≈0.7 (which also
+ * converts HEIC). Returns the prepared uri, name, type, size and dimensions.
  */
-export async function prepareImage(image: PickedImage): Promise<PreparedImage> {
+export async function prepareImage(
+  image: PickedImage,
+  options?: PrepareOptions,
+): Promise<PreparedImage> {
   if (image.mimeType && !IMAGE_TYPE_RE.test(image.mimeType)) {
     throw new ImageSearchError('unsupported-type');
   }
@@ -38,10 +50,11 @@ export async function prepareImage(image: PickedImage): Promise<PreparedImage> {
     throw new ImageSearchError('too-large');
   }
 
+  const targetLongestSide = options?.targetLongestSide ?? TARGET_LONGEST_SIDE;
   const resize =
     image.width >= image.height
-      ? { width: TARGET_LONGEST_SIDE }
-      : { height: TARGET_LONGEST_SIDE };
+      ? { width: targetLongestSide }
+      : { height: targetLongestSide };
 
   const result = await manipulateAsync(
     image.uri,
@@ -53,8 +66,8 @@ export async function prepareImage(image: PickedImage): Promise<PreparedImage> {
 
   return {
     uri: result.uri,
-    name: PREPARED_NAME,
-    type: PREPARED_TYPE,
+    name: options?.name ?? PREPARED_NAME,
+    type: options?.type ?? PREPARED_TYPE,
     width: result.width,
     height: result.height,
     sizeBytes,

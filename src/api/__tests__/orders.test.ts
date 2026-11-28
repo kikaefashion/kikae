@@ -37,6 +37,47 @@ describe('orders endpoint', () => {
     expect(result[0].item.name).toBe('Black Printed Tribal Pattern Hoodie');
   });
 
+  it('accepts order items with units -1 (makeup service orders)', () => {
+    const parsed = OrderSchema.parse({
+      ...orderFixture,
+      units: -1,
+    });
+
+    expect(parsed.item.units).toBe(-1);
+  });
+
+  it('accepts populated relations serialized as single objects', () => {
+    const parsed = OrderSchema.parse({
+      ...orderFixture,
+      sizes: { size: 'M' },
+      color: { name: 'Red' },
+      logistic: { name: 'Kikae Logistics', area: 'Ugbowo' },
+    });
+
+    expect(parsed.item.size).toBe('M');
+    expect(parsed.item.color).toBe('Red');
+    expect(parsed.delivery.logistic_name).toBe('Kikae Logistics');
+    expect(parsed.delivery.area).toBe('Ugbowo');
+  });
+
+  it('accepts null money fields (nullable decimal columns)', () => {
+    const parsed = OrderSchema.parse({
+      ...orderFixture,
+      transportation_fee: null,
+      transaction: {
+        ...orderFixture.transaction,
+        order_total: null,
+        logistic_fee: null,
+        amount_paid: null,
+      },
+    });
+
+    expect(parsed.delivery.transportation_fee).toBe(0);
+    expect(parsed.transaction.order_total).toBe(0);
+    expect(parsed.transaction.logistic_fee).toBe(0);
+    expect(parsed.transaction.amount_paid).toBe(0);
+  });
+
   it('fetchOrder returns null when the order is not found', async () => {
     server.use(getUserOrderNotFound);
 

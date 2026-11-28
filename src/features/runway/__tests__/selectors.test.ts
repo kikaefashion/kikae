@@ -2,6 +2,7 @@ import { runwayVideo, runwayVideoTwo, storeSummaries } from '@/test-utils/msw/ha
 
 import {
   applyLikeResult,
+  dedupeById,
   filterByStore,
   isRunwayLikedBy,
   optimisticToggleLike,
@@ -48,6 +49,18 @@ describe('runway selectors', () => {
     const videos = [runwayVideo, runwayVideoTwo];
     expect(filterByStore(videos, 'store-2')).toHaveLength(1);
     expect(filterByStore(videos, null)).toHaveLength(2);
+  });
+
+  it('dedupes by id, keeping the first occurrence', () => {
+    const items = [
+      { id: 24, label: 'first' },
+      { id: 25, label: 'second' },
+      { id: 24, label: 'duplicate' },
+    ];
+    expect(dedupeById(items, (item) => item.id)).toEqual([
+      { id: 24, label: 'first' },
+      { id: 25, label: 'second' },
+    ]);
   });
 
   it('applies the like response authoritatively', () => {

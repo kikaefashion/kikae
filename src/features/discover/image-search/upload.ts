@@ -32,18 +32,19 @@ export async function uriToBlob(uri: string): Promise<Blob> {
 export async function buildUploadBody(
   prepared: PreparedImage,
   platform: 'native' | 'web',
+  fieldName: 'image' | 'file' = 'image',
 ): Promise<FormData> {
   const formData = new FormData();
   if (platform === 'web') {
     const blob = await uriToBlob(prepared.uri);
-    formData.append('image', blob, prepared.name);
+    formData.append(fieldName, blob, prepared.name);
   } else {
     const file: NativeFile = {
       uri: prepared.uri,
       name: prepared.name,
       type: prepared.type,
     };
-    formData.append('image', file as unknown as Blob);
+    formData.append(fieldName, file as unknown as Blob);
   }
   return formData;
 }

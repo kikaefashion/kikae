@@ -289,6 +289,29 @@ Security observations (backend work — see the gate below):
 
 ---
 
+## Profile & account (F9)
+
+- **P0 — `deleteUserAccount` must require auth + ownership + re-authentication** — today it is
+  unauthenticated, takes a client-supplied `user_id`, and hard-deletes the user **and their
+  stores and products** (`UserController::deleteUser`, `backend-findings.md:195,1229`). Define
+  vendor data handling before the store release (must a vendor close/transfer their store first?).
+- **P0 — Google Play data-safety form** — provide a web page for data-deletion requests and
+  confirm the store policies' current text before submission.
+- **Email change with verification** — today `/adminUpdateUser` overwrites `email` with no
+  verification (`backend-findings.md:1228`); the app keeps email read-only until this exists.
+- **Wishlist (liked_by_me + liked-products endpoint)** — `/getProductLikes`/`/likeProduct` are
+  add-only with no product-detail list; `wishlistEnabled: false` until `liked_by_me` and a liked
+  products endpoint land (`backlog.md` Likes §d).
+- **Change password hardening** — `/changePassword` checks `current_password` but is
+  unauthenticated and keyed by client `id` (`backend-findings.md:1237-1239`).
+- **Notification preferences** (P2), **linked accounts**, **account data export / download my
+  data**, a **language setting**, a **theme override**, a **"Followed stores" list**, a
+  **Profile header with stats**, and the **vendor dashboard** (vendor track).
+- **Photo upload limits** — `/uploadFile` has no size/mime/rate limit in code
+  (`backend-findings.md:623-665`).
+- **"Other names"/gender** — the old edit form had no "other names" field and gender's backend
+  column is UNVERIFIED; add only once the schema is confirmed.
+
 ## Backend work after rebuild (prioritized)
 
 **Minimum security gate — ordered tiers (each tier gates the next):**

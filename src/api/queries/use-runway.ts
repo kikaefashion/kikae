@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { fetchRunway } from '@/api/endpoints/runway';
+import { fetchRunway, fetchStoreRunway } from '@/api/endpoints/runway';
 import { queryKeys } from '@/api/query-keys';
 
 /** Runway videos change rarely — keep the list fresh for a few minutes. */
@@ -16,5 +16,18 @@ export function useRunway(enabled: boolean) {
     queryFn: ({ signal }) => fetchRunway(signal),
     staleTime: RUNWAY_STALE_TIME,
     enabled,
+  });
+}
+
+/** Storefront Runway tab: the store's videos as light text rows. */
+export function useStoreRunway(
+  storeId: string | number | null,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: queryKeys.runwayStore(storeId ?? ''),
+    queryFn: ({ signal }) => fetchStoreRunway(storeId as string | number, signal),
+    staleTime: RUNWAY_STALE_TIME,
+    enabled: enabled && storeId !== null,
   });
 }

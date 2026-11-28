@@ -64,8 +64,16 @@ describe('orders selectors', () => {
 
   it('formats a short date and rejects invalid input', () => {
     expect(formatOrderDate('not-a-date')).toBe('');
-    expect(formatOrderDate('2026-11-21T11:30:19.000000Z')).toMatch(
-      /^\d{1,2} [A-Z][a-z]{2} \d{4}$/,
-    );
+    expect(formatOrderDate('2026-11-21T11:30:19.000000Z')).toBe('21 Nov 2026');
+  });
+
+  it('sorts Laravel microsecond timestamps newest first', () => {
+    const orders = [
+      makeOrder(1, '2026-11-20T00:00:00.000000Z'),
+      makeOrder(2, '2026-11-22T00:00:00.000000Z'),
+      makeOrder(3, '2026-11-21T00:00:00.000000Z'),
+    ];
+
+    expect(newestFirst(orders).map((order) => order.id)).toEqual([2, 3, 1]);
   });
 });

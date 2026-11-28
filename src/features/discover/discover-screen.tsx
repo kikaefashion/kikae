@@ -60,7 +60,7 @@ export function DiscoverScreen() {
       <DocumentTitle title={title} />
       <View className="flex-1 bg-canvas">
         <View className="px-16 pt-16">
-          <View className="flex-row items-center gap-8">
+          <View className="flex-row items-end gap-8">
             <View className="flex-1">
               <SearchBar
                 value={text}
@@ -70,7 +70,9 @@ export function DiscoverScreen() {
                 autoFocus={params.focus}
               />
             </View>
-            <SearchByPhoto onPick={imageSearch.pick} />
+            <View className="h-48 justify-center">
+              <SearchByPhoto onPick={imageSearch.pick} />
+            </View>
           </View>
         </View>
         {imageSearch.active ? (

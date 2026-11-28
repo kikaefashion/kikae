@@ -43,4 +43,15 @@ describe('RunwayFeed', () => {
       expect(mockPush).toHaveBeenCalledWith('/login?redirectTo=%2Frunway'),
     );
   });
+
+  it('renders the feed from the window-height fallback when onLayout never fires', async () => {
+    server.use(getRunwaySuccess, getStoresSuccess);
+    clearSession();
+    await render(<RunwayFeed />);
+
+    // On web, onLayout on an empty flex container can never report a height;
+    // the feed must still render via the window-height fallback.
+    expect(await screen.findByText('Test')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Playback settings')).toBeOnTheScreen();
+  });
 });

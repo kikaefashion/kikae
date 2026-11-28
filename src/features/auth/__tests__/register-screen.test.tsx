@@ -10,6 +10,7 @@ import {
   registerNetworkError,
 } from '@/test-utils/msw/handlers';
 
+import { register } from '@/api/endpoints/register';
 import { RegisterScreen } from '../register-screen';
 import {
   clearPendingVerificationEmail,
@@ -22,6 +23,13 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace, push: jest.fn() }),
   Link: ({ children }: { children: ReactNode }) => children,
 }));
+
+jest.mock('@/api/endpoints/register', () => {
+  const actual = jest.requireActual('@/api/endpoints/register');
+  return { ...actual, register: jest.fn(actual.register) };
+});
+
+const mockRegister = register as jest.MockedFunction<typeof register>;
 
 async function fillValidForm() {
   await fireEvent.changeText(screen.getByLabelText('First name'), 'Ada');
@@ -132,6 +140,25 @@ describe('RegisterScreen', () => {
       await screen.findByText("You're offline — check your connection"),
     ).toBeOnTheScreen();
     expect(screen.getByDisplayValue('ada@example.com')).toBeOnTheScreen();
+  });
+
+  it('shows the timeout banner, not offline, on a server timeout', async () => {
+    mockRegister.mockResolvedValueOnce({ kind: 'timeout' });
+
+    await render(<RegisterScreen />);
+    await fillValidForm();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Create account' }),
+    );
+
+    expect(
+      await screen.findByText(
+        'The server took too long to respond. Please try again.',
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.queryByText("You're offline — check your connection"),
+    ).not.toBeOnTheScreen();
   });
 
   it('rejects mismatched passwords', async () => {

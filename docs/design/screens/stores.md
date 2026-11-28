@@ -46,5 +46,8 @@ A tab registry (id, label, route param, visibility rule, flag) drives the strip.
   first image) linking to `/product/[id]` — coverage and availability are already read-only
   there. No Add to cart and no booking ("Booking isn't available in the app yet" lives on the
   product page). One reusable `MakeupServiceCard` in `src/components/ui`.
-- **Runway / Dashboard / Orders / Banks:** registered but hidden until their features exist —
-  Runway reuses its feature's list filtered by store; the vendor track builds the rest.
+- **Runway:** enabled behind `storeRunwayEnabled` (now `true`); lists the store's videos as text
+  rows (play icon, title, description, likes/comments counts, relative date) loaded with
+  `POST /getBoomerangs {store_id}`; tapping opens `/runway?v=<id>&store=<storeId>`. No thumbnails
+  exist yet (backlog).
+- **Dashboard / Orders / Banks:** registered but hidden until the vendor track builds them.

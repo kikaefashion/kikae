@@ -156,6 +156,48 @@ export async function mockBackend(
     });
   });
 
+  // Profile & account (F9): edit details, change password, delete account,
+  // profile-photo upload.
+  await page.route(`${API_URL}/adminUpdateUser`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        status: true,
+        message: 'ok',
+        data: { ...currentUser.data, fname: 'Adaeze' },
+      }),
+    });
+  });
+
+  await page.route(`${API_URL}/changePassword`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ status: true, message: 'Password changed.' }),
+    });
+  });
+
+  await page.route(`${API_URL}/deleteUserAccount`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ status: true, message: 'ok' }),
+    });
+  });
+
+  await page.route(`${API_URL}/uploadFile`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        status: true,
+        message: 'ok',
+        data: 'profile-pic/avatar.jpg',
+      }),
+    });
+  });
+
   await page.route(`${API_URL}/v2/categories`, async (route) => {
     await route.fulfill({
       status: 200,

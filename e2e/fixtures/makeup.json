@@ -1,0 +1,54 @@
+{
+  "status": true,
+  "message": "Successfully retrieved products.",
+  "data": [
+    {
+      "id": 244,
+      "name": "Glam bridal makeup",
+      "price": 25000,
+      "status": "approved",
+      "isMakeup": 1,
+      "media": [{ "url": "profile-pic/makeup.webp" }],
+      "offer": "both",
+      "coverages": [{ "area": "Ugbowo" }, { "area": "Ikoyi" }],
+      "state": { "name": "Edo" },
+      "shop": { "id": "store-1", "name": "Ada Threads", "state": { "name": "Edo" } }
+    },
+    {
+      "id": 245,
+      "name": "Studio glam package",
+      "price": 40000,
+      "status": "approved",
+      "isMakeup": 1,
+      "media": [{ "url": "profile-pic/makeup-2.webp" }],
+      "offer": "studio",
+      "coverages": [{ "area": "Lekki" }],
+      "state": { "name": "Lagos" },
+      "shop": { "id": "store-2", "name": "Kiki Lagos", "state": { "name": "Lagos" } }
+    },
+    {
+      "id": 246,
+      "name": "Home bridal look",
+      "price": 15000,
+      "status": "approved",
+      "isMakeup": 1,
+      "media": [{ "url": "profile-pic/makeup-3.webp" }],
+      "offer": "home",
+      "coverages": [{ "area": "Ugbowo" }],
+      "state": null,
+      "shop": { "id": "store-1", "name": "Ada Threads", "state": { "name": "Edo" } }
+    },
+    {
+      "id": 243,
+      "name": "Black Printed Tribal Pattern Hoodie",
+      "price": 20000,
+      "status": "approved",
+      "isMakeup": 0,
+      "media": [{ "url": "profile-pic/Qu1w5.webp" }],
+      "offer": null,
+      "coverages": [],
+      "state": null,
+      "shop": { "id": "store-1", "name": "Ada Threads", "state": { "name": "Edo" } }
+    }
+  ]
+}

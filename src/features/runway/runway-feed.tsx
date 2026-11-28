@@ -1,13 +1,15 @@
 import { useNetInfo } from '@react-native-community/netinfo';
 import { useIsFocused, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, View, type LayoutChangeEvent } from 'react-native';
+import { FlatList, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getUserId } from '@/api/identity';
 import type { RunwayVideo } from '@/api/endpoints/runway';
 import { useRunway } from '@/api/queries/use-runway';
 import { useStores } from '@/api/queries/use-store';
 import { DocumentTitle } from '@/components/document-title';
+import { TAB_BAR_HEIGHT, TOP_BAR_HEIGHT } from '@/components/navigation/nav-config';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { IconButton } from '@/components/ui/icon-button';
@@ -17,11 +19,13 @@ import { useToast } from '@/components/ui/toast';
 import { PAGE_TITLES } from '@/config/titles';
 import { requireAuth, resolveHeartAction } from '@/features/auth/require-auth';
 import { useSessionStatus } from '@/session/session-store';
+import { useDesktopLayout } from '@/utils/layout';
 import { mediaUrl } from '@/utils/media-url';
 
 import { useAutoplayMode } from './autoplay-store';
 import { CommentsSheet } from './comments-sheet';
 import {
+  dedupeById,
   filterByStore,
   isRunwayLikedBy,
   parseStoreId,
@@ -64,16 +68,30 @@ export function RunwayFeed() {
   const router = useRouter();
 
   const videos = useMemo(
-    () => filterByStore(query.data ?? [], storeId),
+    () => dedupeById(filterByStore(query.data ?? [], storeId), (video) => video.id),
     [query.data, storeId],
   );
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [pageHeight, setPageHeight] = useState(0);
   const [commentVideoId, setCommentVideoId] = useState<string | number | null>(
     null,
   );
   const listRef = useRef<FlatList<RunwayVideo>>(null);
+
+  // Each page is full-bleed, so it must match the visible content area. Measure
+  // it from `onLayout`, but fall back to the window minus the app chrome on web
+  // where `onLayout` on an empty flex container can be unreliable.
+  const insets = useSafeAreaInsets();
+  const isDesktop = useDesktopLayout();
+  const { height: windowHeight } = useWindowDimensions();
+  const chromeHeight = isDesktop
+    ? TOP_BAR_HEIGHT.desktop + insets.top
+    : TOP_BAR_HEIGHT.mobile + insets.top + TAB_BAR_HEIGHT + insets.bottom;
+  const [measuredPageHeight, setMeasuredPageHeight] = useState(0);
+  const pageHeight =
+    measuredPageHeight > 0
+      ? measuredPageHeight
+      : Math.max(0, windowHeight - chromeHeight);
 
   const poolUrls = useMemo(
     () => [
@@ -128,7 +146,7 @@ export function RunwayFeed() {
 
   const onLayout = (event: LayoutChangeEvent) => {
     const next = event.nativeEvent.layout.height;
-    if (next > 0 && next !== pageHeight) setPageHeight(next);
+    if (next > 0 && next !== measuredPageHeight) setMeasuredPageHeight(next);
   };
 
   const activeVideo = videos[activeIndex];
@@ -157,6 +175,7 @@ export function RunwayFeed() {
     if (videoId == null || pageHeight <= 0) return;
     const index = videos.findIndex((video) => Number(video.id) === videoId);
     if (index >= 0 && index !== activeIndex) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot deep link
       setActiveIndex(index);
       listRef.current?.scrollToIndex({ index, animated: false });
     }

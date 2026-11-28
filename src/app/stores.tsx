@@ -1,12 +1,5 @@
-import { DocumentTitle } from '@/components/document-title';
-import { ComingSoonScreen } from '@/components/navigation/screen-layout';
-import { PAGE_TITLES } from '@/config/titles';
+import { StoresScreen } from '@/features/stores/stores-screen';
 
-export default function StoresScreen() {
-  return (
-    <>
-      <DocumentTitle title={PAGE_TITLES.stores} />
-      <ComingSoonScreen title={PAGE_TITLES.stores} />
-    </>
-  );
+export default function StoresRoute() {
+  return <StoresScreen />;
 }

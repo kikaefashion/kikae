@@ -63,6 +63,27 @@ export function filterByStore(
   return videos.filter((video) => String(video.store_id) === String(storeId));
 }
 
+/**
+ * Keeps the first occurrence of each item by an id key. The backend can return
+ * the same runway video more than once, or a video can tag the same product
+ * twice; deduping keeps list keys unique so React never renders two children
+ * with the same key.
+ */
+export function dedupeById<T>(
+  items: readonly T[],
+  keyOf: (item: T) => string | number,
+): T[] {
+  const seen = new Set<string>();
+  const result: T[] = [];
+  for (const item of items) {
+    const key = String(keyOf(item));
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(item);
+  }
+  return result;
+}
+
 /** Authoritative like application from the `/runway/like|unlike` response. */
 export function applyLikeResult(
   video: RunwayVideo,

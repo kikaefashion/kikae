@@ -36,6 +36,7 @@ export const SearchProductSchema = z.object({
   old_price: money.nullable(),
   units,
   thrift: bool.nullable(),
+  isMakeup: bool.optional(),
   ratings: z.array(RatingSchema).optional().default([]),
   media: z.array(MediaSchema).optional().default([]),
   shop: SearchShopSchema,

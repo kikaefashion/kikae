@@ -46,15 +46,23 @@ jest.mock('@/api/endpoints/password-reset', () => {
 const mockSendResetCode = sendResetCode as jest.MockedFunction<
   typeof sendResetCode
 >;
+const mockVerifyResetCode = verifyResetCode as jest.MockedFunction<
+  typeof verifyResetCode
+>;
 const mockUpdatePassword = updatePassword as jest.MockedFunction<
   typeof updatePassword
 >;
 
-async function fillValidForm() {
+async function fillCodeAndVerify() {
   await fireEvent.changeText(
     screen.getByLabelText('Verification code'),
     '123456',
   );
+  await fireEvent.press(screen.getByRole('button', { name: 'Verify code' }));
+  await screen.findByLabelText('New password');
+}
+
+async function fillPasswords() {
   await fireEvent.changeText(
     screen.getByLabelText('New password'),
     'NewPassword1!',
@@ -77,7 +85,7 @@ describe('ResetPasswordScreen', () => {
     clearPendingLoginBanner();
   });
 
-  it('shows the heading, code message, otp and password fields', async () => {
+  it('shows the verify step with heading, code message, otp and verify button', async () => {
     await render(<ResetPasswordScreen />);
 
     expect(
@@ -87,8 +95,11 @@ describe('ResetPasswordScreen', () => {
       screen.getByText('Enter the 6-digit code we sent to ada@example.com'),
     ).toBeOnTheScreen();
     expect(screen.getByLabelText('Verification code')).toBeOnTheScreen();
-    expect(screen.getByLabelText('New password')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Confirm password')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Verify code' }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByLabelText('New password')).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText('Confirm password')).not.toBeOnTheScreen();
   });
 
   it('redirects to login when there is no pending email', async () => {
@@ -99,19 +110,18 @@ describe('ResetPasswordScreen', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/login'));
   });
 
-  it('asks for the full code before submitting', async () => {
+  it('asks for the full code before verifying', async () => {
     await render(<ResetPasswordScreen />);
     await fireEvent.changeText(
       screen.getByLabelText('Verification code'),
       '12',
     );
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Reset password' }),
-    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Verify code' }));
 
     expect(
       await screen.findByText('Enter the 6-digit code.'),
     ).toBeOnTheScreen();
+    expect(mockVerifyResetCode).not.toHaveBeenCalled();
     expect(mockUpdatePassword).not.toHaveBeenCalled();
   });
 
@@ -123,30 +133,38 @@ describe('ResetPasswordScreen', () => {
       screen.getByLabelText('Verification code'),
       '000000',
     );
-    await fireEvent.changeText(
-      screen.getByLabelText('New password'),
-      'NewPassword1!',
-    );
-    await fireEvent.changeText(
-      screen.getByLabelText('Confirm password'),
-      'NewPassword1!',
-    );
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Reset password' }),
-    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Verify code' }));
 
     expect(
       await screen.findByText("That code isn't right. Check and try again."),
     ).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Verify code' }),
+    ).toBeOnTheScreen();
     expect(mockUpdatePassword).not.toHaveBeenCalled();
   });
 
-  it('rejects mismatched passwords without calling the API', async () => {
+  it('moves to the new-password step after the code is verified', async () => {
+    server.use(verifyResetCodeSuccess);
+
     await render(<ResetPasswordScreen />);
-    await fireEvent.changeText(
-      screen.getByLabelText('Verification code'),
-      '123456',
-    );
+    await fillCodeAndVerify();
+
+    expect(
+      await screen.findByRole('header', { name: 'Create new password' }),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('New password')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Confirm password')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Reset password' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('rejects mismatched passwords without calling the API', async () => {
+    server.use(verifyResetCodeSuccess);
+
+    await render(<ResetPasswordScreen />);
+    await fillCodeAndVerify();
     await fireEvent.changeText(
       screen.getByLabelText('New password'),
       'NewPassword1!',
@@ -167,7 +185,8 @@ describe('ResetPasswordScreen', () => {
     server.use(verifyResetCodeSuccess, updatePasswordSuccess);
 
     await render(<ResetPasswordScreen />);
-    await fillValidForm();
+    await fillCodeAndVerify();
+    await fillPasswords();
     await fireEvent.press(
       screen.getByRole('button', { name: 'Reset password' }),
     );
@@ -184,10 +203,11 @@ describe('ResetPasswordScreen', () => {
     server.use(verifyResetCodeNetworkError);
 
     await render(<ResetPasswordScreen />);
-    await fillValidForm();
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Reset password' }),
+    await fireEvent.changeText(
+      screen.getByLabelText('Verification code'),
+      '123456',
     );
+    await fireEvent.press(screen.getByRole('button', { name: 'Verify code' }));
 
     expect(
       await screen.findByText("You're offline — check your connection"),

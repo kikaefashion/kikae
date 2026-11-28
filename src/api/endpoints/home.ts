@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { requestData } from '../client';
-import { bool, id, money } from '../helpers';
+import { bool, id, money, units } from '../helpers';
 
 /**
  * `GET /customer/v2/home` (public) — returns `{ status, message, data }` with
@@ -39,9 +39,10 @@ export const ProductSchema = z.object({
   price: money,
   old_price: money.nullable(),
   status: z.string(),
-  units: z.coerce.number().int().nonnegative(),
+  units,
   thrift: bool.nullable(),
   made_in_nigeria: bool.optional(),
+  isMakeup: bool.optional(),
   ratings: z.array(RatingSchema).optional().default([]),
   store: StoreSchema,
   media: z.array(MediaSchema).optional().default([]),
@@ -63,7 +64,9 @@ export type Category = z.infer<typeof CategorySchema>;
 const approvedProducts = z
   .array(ProductSchema)
   .transform((products) =>
-    products.filter((product) => product.status === 'approved'),
+    products.filter(
+      (product) => product.status === 'approved' && !product.isMakeup,
+    ),
   );
 
 export const HomeDataSchema = z.object({

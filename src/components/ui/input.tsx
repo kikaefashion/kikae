@@ -67,18 +67,28 @@ export const Input = forwardRef<ElementRef<typeof TextInput>, InputProps>(
               boxed ? 'rounded-md border bg-surface' : 'border-b',
               error ? 'border-error' : 'border-line focus:border-line-strong',
               !editable && 'border-line text-fg-disabled',
-              leading ? 'pl-44' : null,
-              trailing ? 'pr-44' : null,
+              boxed && leading ? 'pl-48' : null,
+              boxed && trailing ? 'pr-64' : null,
               focusRing,
             )}
           />
           {leading ? (
-            <View className="absolute bottom-0 left-0 top-0 items-center justify-center">
+            <View
+              className={clsx(
+                'absolute bottom-0 left-0 top-0 items-center justify-center',
+                boxed && 'pl-16',
+              )}
+            >
               {leading}
             </View>
           ) : null}
           {trailing ? (
-            <View className="absolute bottom-0 right-0 top-0 items-center justify-center">
+            <View
+              className={clsx(
+                'absolute bottom-0 right-0 top-0 items-center justify-center',
+                boxed && 'pr-16',
+              )}
+            >
               {trailing}
             </View>
           ) : null}

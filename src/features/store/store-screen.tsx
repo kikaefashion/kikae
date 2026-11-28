@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams, usePathname, type Href } from 'expo-router';
 import { useCallback } from 'react';
-import { FlatList, View } from 'react-native';
+import { FlatList, ScrollView, View } from 'react-native';
 
 import type { UseQueryResult } from '@tanstack/react-query';
 
@@ -33,6 +33,7 @@ import { Text } from '@/components/ui/text';
 import { capabilities } from '@/config/capabilities';
 import { PAGE_TITLES } from '@/config/titles';
 import { requireAuth, resolveHeartAction } from '@/features/auth/require-auth';
+import { StoreRunwayTab } from '@/features/runway/store-runway-tab';
 import {
   isStoreOwnerByStoreId,
   resolveActiveTab,
@@ -172,6 +173,7 @@ function StorefrontContent({
     products.data ?? [],
   );
   const isMakeup = activeTab.id === 'makeup';
+  const isRunway = activeTab.id === 'runway';
   const activeItems = isMakeup ? makeupItems : productItems;
 
   const header = (
@@ -186,7 +188,7 @@ function StorefrontContent({
         onFollowPress={onFollowPress}
       />
       <StoreTabs tabs={tabs} activeId={activeTab.id} onSelect={onSelectTab} />
-      {products.isError ? (
+      {!isRunway && products.isError ? (
         <InlineBanner
           status="error"
           label="Couldn't load products."
@@ -196,6 +198,19 @@ function StorefrontContent({
       ) : null}
     </View>
   );
+
+  if (isRunway) {
+    return (
+      <ScrollView
+        className="flex-1 bg-canvas"
+        accessibilityLabel="Runway tab content"
+        contentContainerStyle={{ padding: 16, gap: 16 }}
+      >
+        {header}
+        <StoreRunwayTab storeId={store.id} active />
+      </ScrollView>
+    );
+  }
 
   return (
     <FlatList

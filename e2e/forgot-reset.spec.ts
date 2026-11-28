@@ -25,6 +25,7 @@ test('forgot password to reset to login', async ({ page }) => {
   ).toBeVisible();
 
   await page.getByLabel('Verification code', { exact: true }).fill('123456');
+  await page.getByRole('button', { name: 'Verify code', exact: true }).click();
   await page.getByLabel('New password', { exact: true }).fill('NewPassword1!');
   await page
     .getByLabel('Confirm password', { exact: true })

@@ -66,6 +66,14 @@ describe('register', () => {
     await expect(register(validInput)).resolves.toEqual({ kind: 'network' });
   });
 
+  it('maps a hanging request to timeout, not network', async () => {
+    server.use(http.post(`${AUTH_URL}/register`, () => new Promise(() => {})));
+
+    await expect(register(validInput, { timeoutMs: 20 })).resolves.toEqual({
+      kind: 'timeout',
+    });
+  });
+
   it('strips private fields (code / OTP) from the response', () => {
     const parsed = RegisterResponseSchema.safeParse({
       message: 'Your account has been created successfully.',
