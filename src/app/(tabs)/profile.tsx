@@ -43,7 +43,7 @@ export default function ProfileScreen() {
                 onPress={() => router.push(link.href as Href)}
               />
               {index < LINKS.length - 1 ? (
-                <View className="ml-52 h-px bg-line" />
+                <View className="ml-48 border-b border-line" />
               ) : null}
             </View>
           ))}

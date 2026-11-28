@@ -63,7 +63,7 @@ export function SettingsScreen() {
               label="Terms"
               onPress={() => openLegal('terms')}
             />
-            <View className="ml-52 h-px bg-line" />
+            <View className="ml-48 border-b border-line" />
             <ListItem
               icon="shield-checkmark-outline"
               label="Privacy"
