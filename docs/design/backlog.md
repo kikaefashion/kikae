@@ -66,9 +66,8 @@ what would change. None of these are in scope for the first rebuild pass.
 
 ## Storefront
 
-- **Runway tab** — render the store's Runway videos tab once the Runway feature (F5) exists;
-  the registry entry stays hidden behind `storeRunwayEnabled: false` until then, then it
-  reuses that feature's list filtered by store.
+- **Runway tab** — shipped: the storefront Runway tab now renders the store's videos as text rows
+  (no thumbnails yet — see Runway section) via `POST /getBoomerangs {store_id}`.
 - **Vendor tabs (Dashboard, Orders, Banks)** — owner-only tab-strip entries behind
   `vendorToolsEnabled: false`; their content is built by the vendor track.
 - **Per-tab product count** — show a count per tab (Products / Makeup) once the counts are
@@ -78,6 +77,19 @@ what would change. None of these are in scope for the first rebuild pass.
 
 Owner-only tab visibility is UX only — the vendor endpoints (orders, banks) have no
 authorization, so the real protection is the backend release gate below.
+
+## Makeup (F6)
+
+- **M2 — Makeup booking** (separate slice, not built here). The old flow (captured during F6
+  gathering): product detail "Book service" (`ProductFooter.tsx`) → requires login →
+  `/checkout/confirmation/makeup/[id]` → `GET /getProduct/{id}` + `POST /getAvailability
+{product_id}` → service-type modal (Home picks a `coverages[].area` + transportation fee, or
+  Studio) → date/time → `POST /payments/initiate` (Paystack) → `GET /payments/verify/{ref}` →
+  `POST /storeTransaction`. Needs: availability slots, payment (Paystack) wiring, and backend
+  authorization (the booking endpoints are unauthenticated / trust a client `user_id`).
+- **Dedicated services endpoint** — a `/makeup-services` (or similar) endpoint returning packages
+  with coverage/availability, plus server-side filtering and pagination (today the client filters
+  the whole `/getProducts` list and paginates in memory).
 
 ## Custom orders (F13)
 
@@ -167,6 +179,27 @@ store.balance − unsettledAmount`). See `docs/backend-findings.md` (Backlog che
 - **`freebieExpires` handling** — a store field present in samples as `"0"`; semantics UNVERIFIED.
 - **Claimed freebie history** — a per-user list of claimed freebies (analogous: makeup booking).
 
+## Content (F11 — Help & legal, F12 — Fashion news)
+
+- **Home news rail** — render a small rail from the existing home payload's `fashion_news`
+  (the home endpoint already supports `fashion_news_limit`; today the app pins it to `0`).
+- **Related articles** — a "Suggested" rail once a related-by-category/keyword endpoint is decided.
+- **Article search & categories** — the list endpoint accepts `search`; add a search surface and
+  category filters (no categories exist on the model yet).
+- **News push notification** — once device-token + notification plumbing is settled.
+- **FAQ search** — a client-side FAQ filter once the question set grows.
+- **In-app chat support** — the backend has no support/contact endpoint; needs a new endpoint.
+- **Localized legal text** — per-locale terms/privacy once localization lands.
+- **Server endpoint for legal text & FAQ** — so they update without a release (today both are
+  static app files).
+- **Lighter news list endpoint** — the list returns full `content` per item; add a slim list (or a
+  `fields` param) so the list payload stops carrying article bodies.
+- **Public privacy-policy URL for store listings** — UNVERIFIED; old native Settings opened
+  `https://kikae.com.ng/privacy` (fallback origin `https://www.kikae.com.ng`). Confirm before
+  submitting to the stores.
+- **Refund / Return / Cookie legal docs** — the old Settings also linked these; only Terms and
+  Privacy are in scope for the first pass.
+
 ## Checkout & addresses
 
 - **Set-default shortcut** — one tap to make an address default without opening the edit form.
@@ -205,6 +238,9 @@ Fast-follow (after the first Runway pass):
 - **`getRunwayComments`** — fresh comment fetch (today the sheet reads the embedded `comments[]`).
 - **Thumbnails / posters** — the backend has none; add them to avoid a blank frame before the first
   frame renders.
+- **Slim runway payload** — the storefront Runway tab needs only `id, store_id, title, description,
+created_at, likes_count, comments_count`; trim the embedded `products/comments/likes` for that
+  list query.
 - **`searchBoomerangs`** — a runway search surface.
 
 Backend items:
