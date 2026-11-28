@@ -14,6 +14,9 @@ import {
   loginInvalid,
   loginSuccess,
   loginUnverified,
+  makeupProducts,
+  news,
+  newsArticle,
   orders,
   paymentQuote,
   product,
@@ -360,6 +363,15 @@ export async function mockBackend(
     });
   });
 
+  // Makeup tab: the shared products list, filtered client-side to services.
+  await page.route(`${API_URL}/getProducts`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(makeupProducts),
+    });
+  });
+
   await page.route(`${API_URL}/getFollowers`, async (route) => {
     await route.fulfill({
       status: 200,
@@ -428,6 +440,27 @@ export async function mockBackend(
       }),
     });
   });
+
+  // Fashion news (F12): the list is paginated server-side; the article route is
+  // more specific and registered after the list so Playwright checks it first.
+  await page.route(/\/customer\/v2\/browse\/fashion-news/, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(news),
+    });
+  });
+
+  await page.route(
+    /\/customer\/v2\/browse\/fashion-news\/\d+$/,
+    async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(newsArticle),
+      });
+    },
+  );
 
   // Serve a 1x1 image for media requests so product images never hit the
   // "unmocked dummy host" guard and trigger a real network load.

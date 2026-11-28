@@ -425,6 +425,32 @@ const StoreProductSchema = z.object({
   isMakeup: z.union([z.boolean(), z.number(), z.null()]).optional(),
 });
 
+const MakeupProductSchema = z.object({
+  id: z.union([z.number().int(), z.string()]),
+  name: z.string(),
+  price: z.number(),
+  status: z.string(),
+  isMakeup: z.union([z.boolean(), z.number(), z.null()]).optional(),
+  media: z.array(z.object({ url: z.string().nullable() })),
+  offer: z.string().nullable().optional(),
+  coverages: z.array(z.object({ area: z.string() })),
+  state: z.object({ name: z.string() }).nullable().optional(),
+  shop: z
+    .object({
+      id: z.union([z.number().int(), z.string()]),
+      name: z.string(),
+      state: z.object({ name: z.string() }).nullable().optional(),
+    })
+    .nullable()
+    .optional(),
+});
+
+const MakeupEnvelopeSchema = z.object({
+  status: z.boolean(),
+  message: z.string(),
+  data: z.array(MakeupProductSchema),
+});
+
 const StoreDetailSchema = z.object({
   id: z.union([z.number().int(), z.string()]),
   name: z.string(),
@@ -497,6 +523,38 @@ const RunwayEnvelopeSchema = z.object({
   data: z.array(RunwayVideoSchema),
 });
 
+const NewsItemSchema = z.object({
+  id: z.number().int(),
+  title: z.string(),
+  excerpt: z.string().nullable(),
+  image: z.string().nullable(),
+  status: z.string(),
+  published_at: z.string().nullable(),
+  author: z.string().nullable(),
+});
+
+const NewsListEnvelopeSchema = z.object({
+  status: z.boolean(),
+  message: z.string(),
+  data: z.object({
+    current_page: z.number().int(),
+    last_page: z.number().int(),
+    per_page: z.number().int(),
+    total: z.number().int(),
+    data: z.array(NewsItemSchema),
+  }),
+});
+
+const NewsArticleSchema = NewsItemSchema.extend({
+  content: z.string(),
+});
+
+const NewsArticleEnvelopeSchema = z.object({
+  status: z.boolean(),
+  message: z.string(),
+  data: NewsArticleSchema,
+});
+
 function load<T>(filename: string, schema: z.ZodType<T>): T {
   const raw = readFileSync(join(FIXTURES_DIR, filename), 'utf8');
   return schema.parse(JSON.parse(raw));
@@ -529,6 +587,9 @@ export const paymentQuote = load('payment-quote.json', PaymentQuoteSchema);
 export const orders = load('orders.json', OrdersEnvelopeSchema);
 export const store = load('store.json', StoreFixtureSchema);
 export const runway = load('runway.json', RunwayEnvelopeSchema);
+export const makeupProducts = load('makeup.json', MakeupEnvelopeSchema);
+export const news = load('news.json', NewsListEnvelopeSchema);
+export const newsArticle = load('news-article.json', NewsArticleEnvelopeSchema);
 
 export type CurrentUser = z.infer<typeof CurrentUserSchema>;
 export type ProductCategory = z.infer<typeof ProductCategorySchema>;

@@ -380,6 +380,7 @@ function makeHomeProduct(overrides: Partial<Product> = {}): Product {
     units: 5,
     thrift: false,
     made_in_nigeria: true,
+    isMakeup: false,
     ratings: [{ rating: 4 }, { rating: 5 }],
     store: {
       id: 'store-1',
@@ -405,6 +406,13 @@ export const homeProducts: Product[] = [
     ratings: [],
     store: { id: 'store-2', name: 'Kiki Lagos', logo: null },
     media: [{ url: 'profile-pic/shirt.webp' }],
+  }),
+  makeHomeProduct({
+    id: 3,
+    name: 'Glam bridal makeup',
+    isMakeup: true,
+    store: { id: 'store-1', name: 'Ada Threads', logo: 'profile-pic/logo.webp' },
+    media: [{ url: 'profile-pic/makeup.webp' }],
   }),
 ];
 
@@ -487,6 +495,21 @@ export const searchProducts: SearchProduct[] = [
     likes: [],
     product_subcategory_id: 11,
     product_type_id: 44,
+  },
+  {
+    id: 245,
+    name: 'Glam bridal makeup',
+    price: 25000,
+    old_price: null,
+    units: -1,
+    thrift: null,
+    isMakeup: true,
+    ratings: [],
+    media: [{ url: 'profile-pic/makeup.webp' }],
+    shop: { id: 'a11501f1-a498-43d0-8113-3bb43cf7ae4b', name: 'Dexha Fashion' },
+    likes: [],
+    product_subcategory_id: null,
+    product_type_id: null,
   },
 ];
 
@@ -926,6 +949,129 @@ export const getStoreProductsServerError = http.post(
   () => HttpResponse.json({ message: 'Server error' }, { status: 500 }),
 );
 
+/**
+ * Raw `/getProducts` list. Includes fake private store-owner fields (email,
+ * phone, balance, hash, user, subscriptions) that the `ProductListSchema`
+ * drops — the privacy test asserts they never reach state.
+ */
+export const productsRawData = [
+  {
+    id: 244,
+    name: 'Glam bridal makeup',
+    price: 25000,
+    old_price: null,
+    status: 'approved',
+    units: -1,
+    isMakeup: 1,
+    thrift: null,
+    offer: 'both',
+    coverages: [
+      { area: 'Ugbowo', fee: 5000 },
+      { area: 'Ikoyi', fee: 10000 },
+    ],
+    media: [{ id: 1, url: 'profile-pic/makeup.webp' }],
+    state: { id: 12, name: 'Edo' },
+    shop: {
+      id: 'store-1',
+      name: 'Dexha Fashion',
+      state: { id: 12, name: 'Edo' },
+      email: 'owner@example.com',
+      phone: '234,8000000000',
+      balance: 5000,
+      hash: 'secret-hash',
+      user: { fname: 'Ada', lname: 'Okafor', email: 'ada@example.com' },
+      subscriptions: [{ id: 1 }],
+    },
+  },
+  {
+    id: 245,
+    name: 'Studio glam package',
+    price: 40000,
+    old_price: null,
+    status: 'approved',
+    units: -1,
+    isMakeup: 1,
+    thrift: null,
+    offer: 'studio',
+    coverages: [{ area: 'Lekki', fee: 0 }],
+    media: [{ id: 2, url: 'profile-pic/makeup-2.webp' }],
+    state: { id: 25, name: 'Lagos' },
+    shop: {
+      id: 'store-2',
+      name: 'Kiki Lagos',
+      state: { id: 25, name: 'Lagos' },
+      email: 'kiki@example.com',
+      phone: '234,9000000000',
+      balance: 0,
+      hash: 'secret-hash-2',
+      user: { fname: 'Kiki', lname: 'Lagos', email: 'kiki@example.com' },
+      subscriptions: [],
+    },
+  },
+  {
+    id: 246,
+    name: 'Home bridal look',
+    price: 15000,
+    old_price: null,
+    status: 'approved',
+    units: -1,
+    isMakeup: 1,
+    thrift: null,
+    offer: 'home',
+    coverages: [{ area: 'Ugbowo', fee: 3000 }],
+    media: [{ id: 3, url: 'profile-pic/makeup-3.webp' }],
+    state: null,
+    shop: {
+      id: 'store-1',
+      name: 'Dexha Fashion',
+      state: { id: 12, name: 'Edo' },
+      email: 'owner@example.com',
+      phone: '234,8000000000',
+      balance: 5000,
+      hash: 'secret-hash',
+      user: { fname: 'Ada', lname: 'Okafor', email: 'ada@example.com' },
+      subscriptions: [{ id: 1 }],
+    },
+  },
+  {
+    id: 243,
+    name: 'Black Printed Tribal Pattern Hoodie',
+    price: 20000,
+    old_price: 27000,
+    status: 'approved',
+    units: 5,
+    isMakeup: 0,
+    thrift: false,
+    offer: null,
+    coverages: [],
+    media: [{ id: 4, url: 'profile-pic/Qu1w5.webp' }],
+    state: null,
+    shop: {
+      id: 'store-1',
+      name: 'Dexha Fashion',
+      state: { id: 12, name: 'Edo' },
+      email: 'owner@example.com',
+      phone: '234,8000000000',
+      balance: 5000,
+      hash: 'secret-hash',
+      user: { fname: 'Ada', lname: 'Okafor', email: 'ada@example.com' },
+      subscriptions: [{ id: 1 }],
+    },
+  },
+];
+
+export const getProductsSuccess = http.post(`${API_URL}/getProducts`, () =>
+  HttpResponse.json({ status: true, message: 'ok', data: productsRawData }),
+);
+
+export const getProductsEmpty = http.post(`${API_URL}/getProducts`, () =>
+  HttpResponse.json({ status: true, message: 'ok', data: [] }),
+);
+
+export const getProductsServerError = http.post(`${API_URL}/getProducts`, () =>
+  HttpResponse.json({ message: 'Server error' }, { status: 500 }),
+);
+
 export const getStoreFollowersSuccess = http.post(
   `${API_URL}/getFollowers`,
   () => HttpResponse.json({ status: true, message: 'ok', data: storeFollowers }),
@@ -1118,6 +1264,46 @@ export const getRunwayServerError = http.post(`${API_URL}/getBoomerangs`, () =>
   HttpResponse.json({ message: 'Server error' }, { status: 500 }),
 );
 
+/** Raw `/getBoomerangs {store_id}` list — heavy fields dropped by `StoreRunwayRowSchema`. */
+export const storeRunwayRawData = [
+  {
+    id: 24,
+    store_id: 'store-1',
+    url: 'videos/example-24.mp4',
+    compression_status: 'compressed',
+    title: 'Bridal glam tutorial',
+    description: 'How to achieve a flawless bridal look.',
+    created_at: '2026-05-29T05:41:03.000000Z',
+    likes_count: 12,
+    comments_count: 3,
+    products: [{ id: 44, product: { id: 242, name: 'Private product' } }],
+    comments: [{ id: 43, comment: 'private comment' }],
+    likes: [{ id: 7, user_id: 264 }],
+  },
+  {
+    id: 25,
+    store_id: 'store-1',
+    url: 'videos/example-25.mp4',
+    compression_status: 'skipped',
+    title: 'Second video',
+    description: null,
+    created_at: '2026-05-30T05:41:03.000000Z',
+    likes_count: 0,
+    comments_count: 0,
+    products: [],
+    comments: [],
+    likes: [],
+  },
+];
+
+export const getStoreRunwaySuccess = http.post(`${API_URL}/getBoomerangs`, () =>
+  HttpResponse.json({ status: true, message: 'ok', data: storeRunwayRawData }),
+);
+
+export const getStoreRunwayEmpty = http.post(`${API_URL}/getBoomerangs`, () =>
+  HttpResponse.json({ status: true, message: 'ok', data: [] }),
+);
+
 export const runwayLikeSuccess = http.post(`${API_URL}/runway/like`, () =>
   HttpResponse.json({
     status: true,
@@ -1169,6 +1355,115 @@ export const storeRunwayCommentFailure = http.post(
 );
 
 
+
+/** Fashion news (F12) fixtures — the list payload carries full `content`, which the LIST schema drops. */
+export const newsRawItems = [
+  {
+    id: 1,
+    title: 'Ankara trends for the season',
+    content: 'First paragraph.\n\nSecond paragraph.',
+    excerpt: 'A look at ankara',
+    image: 'profile-pic/ankara.webp',
+    status: 'published',
+    published_at: '2026-11-01T10:00:00.000000Z',
+    author: 'Ada',
+    updated_at: '2026-11-02T10:00:00.000000Z',
+    author_id: 99,
+  },
+  {
+    id: 2,
+    title: 'Scheduled story',
+    content: 'Not yet visible.',
+    excerpt: null,
+    image: null,
+    status: 'published',
+    published_at: '2099-01-01T00:00:00.000000Z',
+    author: 'Editor',
+    updated_at: null,
+    author_id: null,
+  },
+  {
+    id: 3,
+    title: 'Draft story',
+    content: 'Draft.',
+    excerpt: null,
+    image: null,
+    status: 'draft',
+    published_at: null,
+    author: null,
+  },
+];
+
+export const newsArticle = {
+  id: 1,
+  title: 'Ankara trends for the season',
+  content: 'First paragraph.\n\nSecond paragraph with <b>plain text</b>.',
+  excerpt: 'A look at ankara',
+  image: 'profile-pic/ankara.webp',
+  status: 'published',
+  published_at: '2026-11-01T10:00:00.000000Z',
+  author: 'Ada',
+};
+
+const newsListEnvelope = (data: unknown) =>
+  HttpResponse.json({
+    status: true,
+    message: 'Fashion news retrieved successfully.',
+    data,
+  });
+
+export const getNewsListSuccess = http.get(
+  `${API_URL}/customer/v2/browse/fashion-news`,
+  () =>
+    newsListEnvelope({
+      current_page: 1,
+      last_page: 1,
+      per_page: 20,
+      total: 2,
+      data: newsRawItems,
+    }),
+);
+
+export const getNewsListEmpty = http.get(
+  `${API_URL}/customer/v2/browse/fashion-news`,
+  () =>
+    newsListEnvelope({
+      current_page: 1,
+      last_page: 1,
+      per_page: 20,
+      total: 0,
+      data: [],
+    }),
+);
+
+export const getNewsListServerError = http.get(
+  `${API_URL}/customer/v2/browse/fashion-news`,
+  () => HttpResponse.json({ message: 'Server error' }, { status: 500 }),
+);
+
+export const getNewsArticleSuccess = http.get(
+  `${API_URL}/customer/v2/browse/fashion-news/:id`,
+  () =>
+    HttpResponse.json({
+      status: true,
+      message: 'Fashion news retrieved successfully.',
+      data: newsArticle,
+    }),
+);
+
+export const getNewsArticleNotFound = http.get(
+  `${API_URL}/customer/v2/browse/fashion-news/:id`,
+  () =>
+    HttpResponse.json(
+      { status: false, message: 'Fashion news not found.', data: null },
+      { status: 404 },
+    ),
+);
+
+export const getNewsArticleServerError = http.get(
+  `${API_URL}/customer/v2/browse/fashion-news/:id`,
+  () => HttpResponse.json({ message: 'Server error' }, { status: 500 }),
+);
 
 /** Default handlers registered in `jest.setup.ts`. */
 export const handlers = [

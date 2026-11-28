@@ -3,6 +3,7 @@ import { render, screen } from '@/test-utils/render';
 import { SettingsScreen } from '../settings-screen';
 
 jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: jest.fn() }),
   useCanGoBack: () => false,
   router: { replace: jest.fn(), back: jest.fn() },
 }));
