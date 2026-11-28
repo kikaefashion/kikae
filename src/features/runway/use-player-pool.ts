@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { createVideoPlayer, type VideoPlayer } from 'expo-video';
 
 export const MAX_PLAYERS = 3;
@@ -10,6 +10,72 @@ function makePlayer(url: string): VideoPlayer {
   return player;
 }
 
+interface PoolSnapshot {
+  players: Map<string, VideoPlayer>;
+}
+
+interface PoolStore {
+  subscribe: (listener: () => void) => () => void;
+  getSnapshot: () => PoolSnapshot;
+  reconcile: (urls: readonly (string | null)[]) => void;
+  releaseAll: () => void;
+}
+
+/** A mutable, per-hook-instance external store backed by a `useSyncExternalStore`. */
+function createPoolStore(): PoolStore {
+  const players = new Map<string, VideoPlayer>();
+  const listeners = new Set<() => void>();
+  let snapshot: PoolSnapshot = { players };
+
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  };
+
+  const getSnapshot = () => snapshot;
+
+  const reconcile = (urls: readonly (string | null)[]) => {
+    const needed = new Set(urls.filter((url): url is string => url !== null));
+    let changed = false;
+
+    for (const [url, player] of Array.from(players)) {
+      if (!needed.has(url)) {
+        player.release();
+        players.delete(url);
+        changed = true;
+      }
+    }
+
+    for (const url of needed) {
+      if (!players.has(url)) {
+        // Safety valve; the window is already ≤ MAX_PLAYERS so this never fires.
+        while (players.size >= MAX_PLAYERS) {
+          const oldest = players.keys().next().value;
+          if (oldest === undefined) break;
+          players.get(oldest)?.release();
+          players.delete(oldest);
+        }
+        players.set(url, makePlayer(url));
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      snapshot = { players };
+      for (const listener of listeners) listener();
+    }
+  };
+
+  const releaseAll = () => {
+    for (const player of players.values()) player.release();
+    players.clear();
+  };
+
+  return { subscribe, getSnapshot, reconcile, releaseAll };
+}
+
 /**
  * A pool of at most `MAX_PLAYERS` players keyed by source url. The feed passes
  * the three windows around the active video (previous, current, next). Players
@@ -17,48 +83,25 @@ function makePlayer(url: string): VideoPlayer {
  * the window, and all released on unmount.
  */
 export function usePlayerPool(urls: readonly (string | null)[]) {
-  const pool = useRef(new Map<string, VideoPlayer>());
-  const [version, setVersion] = useState(0);
-
-  const key = urls.map((url) => url ?? '\u0000').join('\u0000');
+  const store = useMemo(() => createPoolStore(), []);
 
   useEffect(() => {
-    const needed = new Set(urls.filter((url): url is string => url !== null));
-    const map = pool.current;
-
-    for (const [url, player] of Array.from(map)) {
-      if (!needed.has(url)) {
-        player.release();
-        map.delete(url);
-      }
-    }
-
-    for (const url of needed) {
-      if (!map.has(url)) {
-        // Safety valve; the window is already ≤ MAX_PLAYERS so this never fires.
-        while (map.size >= MAX_PLAYERS) {
-          const oldest = map.keys().next().value;
-          if (oldest === undefined) break;
-          map.get(oldest)?.release();
-          map.delete(oldest);
-        }
-        map.set(url, makePlayer(url));
-      }
-    }
-
-    setVersion((value) => value + 1);
-  }, [key]);
+    store.reconcile(urls);
+  }, [urls, store]);
 
   useEffect(() => {
-    return () => {
-      for (const player of pool.current.values()) player.release();
-      pool.current.clear();
-    };
-  }, []);
+    return () => store.releaseAll();
+  }, [store]);
+
+  const snapshot = useSyncExternalStore(
+    store.subscribe,
+    store.getSnapshot,
+    store.getSnapshot,
+  );
 
   return {
     playerFor: (url: string | null | undefined): VideoPlayer | null =>
-      url ? (pool.current.get(url) ?? null) : null,
-    size: pool.current.size,
+      url ? (snapshot.players.get(url) ?? null) : null,
+    size: snapshot.players.size,
   };
 }

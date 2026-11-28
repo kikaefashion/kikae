@@ -114,13 +114,13 @@ export const VideoRow = memo(function VideoRow({
         togglePlay();
       }, 300);
     }
-  }, [liked, likePending, onLike, togglePlay]);
+  }, [liked, likePending, onLike, togglePlay, video]);
 
-  const toggleMute = () => {
+  const toggleMute = useCallback(() => {
     const next = !muted;
     setMuted(next);
     rememberMuted(next);
-  };
+  }, [muted]);
 
   const retry = () => {
     if (!player || !source) return;
@@ -149,7 +149,7 @@ export const VideoRow = memo(function VideoRow({
     };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
-  }, [isActive, liked, likePending, onLike, togglePlay, toggleMute]);
+  }, [isActive, liked, likePending, onLike, togglePlay, toggleMute, video]);
 
   return (
     <View style={{ height: pageHeight, width: '100%' }}>
@@ -173,7 +173,7 @@ export const VideoRow = memo(function VideoRow({
       {errored ? (
         <View className="absolute inset-0 items-center justify-center bg-scrim p-24">
           <Text variant="headline" color="on-scrim">
-            Couldn't play this video
+            Couldn&apos;t play this video
           </Text>
           <View className="mt-16 flex-row gap-8">
             <Button variant="secondary" onPress={retry}>
@@ -199,7 +199,11 @@ export const VideoRow = memo(function VideoRow({
                 accessibilityLabel={`Store: ${storeName}`}
                 className="flex-row items-center gap-8 self-start"
               >
-                <Avatar size={40} name={storeName} imageUrl={storeLogo ?? undefined} />
+                <Avatar
+                  size={40}
+                  name={storeName}
+                  imageUrl={storeLogo ?? undefined}
+                />
                 <Text variant="subhead" color="on-scrim" weight="medium">
                   {storeName}
                 </Text>
@@ -283,4 +287,3 @@ export const VideoRow = memo(function VideoRow({
     </View>
   );
 });
-
