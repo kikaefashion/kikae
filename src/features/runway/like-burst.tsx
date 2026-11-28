@@ -1,12 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
 
 /** Short heart animation shown on double-tap (native driver, no new package). */
 export function LikeBurst({ trigger }: { trigger: number }) {
-  const opacity = useRef(new Animated.Value(0)).current;
-  const scale = useRef(new Animated.Value(0.6)).current;
+  const [opacity] = useState(() => new Animated.Value(0));
+  const [scale] = useState(() => new Animated.Value(0.6));
 
   useEffect(() => {
     if (trigger === 0) return;
