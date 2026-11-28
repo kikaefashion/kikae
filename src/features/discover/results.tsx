@@ -241,7 +241,9 @@ export function ResultsGrid({
                 label={item.name}
                 selected={String(item.id) === params.sub}
                 onPress={() =>
-                  router.push(navigate({ sub: String(item.id), type: undefined }))
+                  router.push(
+                    navigate({ sub: String(item.id), type: undefined }),
+                  )
                 }
               />
             )}
@@ -427,14 +429,16 @@ export function ResultsGrid({
           )
         }
       />
-      <FilterSheet
-        visible={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        filters={params.filters}
-        products={filtered}
-        onApply={applyFiltersCommit}
-        onReset={clearFilters}
-      />
+      {sheetOpen ? (
+        <FilterSheet
+          visible
+          onClose={() => setSheetOpen(false)}
+          filters={params.filters}
+          products={filtered}
+          onApply={applyFiltersCommit}
+          onReset={clearFilters}
+        />
+      ) : null}
     </>
   );
 }

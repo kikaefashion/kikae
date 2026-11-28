@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import type { SearchProduct } from '@/api/endpoints/search';
@@ -39,21 +39,16 @@ export function FilterSheet({
   onApply,
   onReset,
 }: FilterSheetProps) {
-  const [minPrice, setMinPrice] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
+  const [minPrice, setMinPrice] = useState(
+    filters.minPrice !== undefined ? String(filters.minPrice) : '',
+  );
+  const [maxPrice, setMaxPrice] = useState(
+    filters.maxPrice !== undefined ? String(filters.maxPrice) : '',
+  );
   const [minRating, setMinRating] = useState<number | undefined>(
     filters.minRating,
   );
   const [thrift, setThrift] = useState(filters.thrift);
-
-  // Re-seed the draft from the committed filters each time the sheet opens.
-  useEffect(() => {
-    if (!visible) return;
-    setMinPrice(filters.minPrice !== undefined ? String(filters.minPrice) : '');
-    setMaxPrice(filters.maxPrice !== undefined ? String(filters.maxPrice) : '');
-    setMinRating(filters.minRating);
-    setThrift(filters.thrift);
-  }, [visible, filters]);
 
   const draft: DiscoverFilters = useMemo(
     () => ({
@@ -157,7 +152,11 @@ export function FilterSheet({
           </View>
         </View>
 
-        <Switch checked={thrift} onValueChange={setThrift} label="Thrift only" />
+        <Switch
+          checked={thrift}
+          onValueChange={setThrift}
+          label="Thrift only"
+        />
 
         <Text
           variant="footnote"
