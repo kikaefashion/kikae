@@ -24,5 +24,9 @@ export const queryKeys = {
   storeProducts: (id: string | number) => ['stores', id, 'products'] as const,
   storeFollowers: (id: string | number) => ['stores', id, 'followers'] as const,
   storeLikes: (id: string | number) => ['stores', id, 'likes'] as const,
+  products: ['products'] as const,
   runway: ['runway'] as const,
+  runwayStore: (storeId: string | number) => ['runway', { store: storeId }] as const,
+  news: ['news'] as const,
+  newsArticle: (id: string | number) => ['news', id] as const,
 };

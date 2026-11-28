@@ -52,6 +52,10 @@ export default function RootLayout() {
         <Stack.Screen name="store/runway_videos/[id]" />
         <Stack.Screen name="support" />
         <Stack.Screen name="settings" />
+        <Stack.Screen name="news/index" />
+        <Stack.Screen name="news/[id]" />
+        <Stack.Screen name="help" />
+        <Stack.Screen name="legal/[doc]" />
         <Stack.Screen name="design-system" />
       </Stack>
     </AppProviders>

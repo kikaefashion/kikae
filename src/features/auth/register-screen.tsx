@@ -60,12 +60,14 @@ export function RegisterScreen() {
 
   const [formError, setFormError] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
   const onSubmit = async (values: RegisterFormValues) => {
     setFormError(null);
     setOffline(false);
+    setTimedOut(false);
 
     const phone = normalizeNigerianPhoneForSubmit(values.phone);
     if (!phone) {
@@ -95,6 +97,9 @@ export function RegisterScreen() {
         break;
       case 'network':
         setOffline(true);
+        break;
+      case 'timeout':
+        setTimedOut(true);
         break;
       case 'unknown':
         setFormError('Something went wrong. Please try again.');
@@ -139,6 +144,17 @@ export function RegisterScreen() {
             <InlineBanner
               status="offline"
               label="You're offline — check your connection"
+              actionLabel="Retry"
+              onActionPress={() => {
+                void submit();
+              }}
+            />
+          ) : null}
+
+          {timedOut ? (
+            <InlineBanner
+              status="error"
+              label="The server took too long to respond. Please try again."
               actionLabel="Retry"
               onActionPress={() => {
                 void submit();
@@ -266,10 +282,29 @@ export function RegisterScreen() {
             onChangeText={(text) => setValue('referrer_code', text)}
           />
 
-          {/* TODO(F11): link to /terms, /privacy and /cookies once Help & legal
-              screens land. */}
           <Text variant="footnote" color="fg-muted">
-            By creating an account you agree to the Terms of Use, Privacy Policy
+            By creating an account you agree to the{' '}
+            <Text
+              variant="footnote"
+              color="fg"
+              weight="medium"
+              className="underline"
+              accessibilityRole="link"
+              onPress={() => router.push('/legal/terms' as Href)}
+            >
+              Terms of Use
+            </Text>
+            ,{' '}
+            <Text
+              variant="footnote"
+              color="fg"
+              weight="medium"
+              className="underline"
+              accessibilityRole="link"
+              onPress={() => router.push('/legal/privacy' as Href)}
+            >
+              Privacy Policy
+            </Text>{' '}
             and Cookie Policy.
           </Text>
 

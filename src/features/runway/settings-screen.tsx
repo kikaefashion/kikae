@@ -1,6 +1,8 @@
+import { useRouter, type Href } from 'expo-router';
 import { View } from 'react-native';
 
 import { DocumentTitle } from '@/components/document-title';
+import { ListItem } from '@/components/ui/list-item';
 import { Radio } from '@/components/ui/radio';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { Text } from '@/components/ui/text';
@@ -18,6 +20,10 @@ const OPTIONS: readonly { value: AutoplayMode; label: string }[] = [
 /** `/settings` — the Playback section only (Profile links here later). */
 export function SettingsScreen() {
   const mode = useAutoplayMode();
+  const router = useRouter();
+
+  const openLegal = (doc: 'terms' | 'privacy') =>
+    router.push(`/legal/${doc}` as Href);
 
   return (
     <View className="flex-1 bg-canvas">
@@ -45,6 +51,25 @@ export function SettingsScreen() {
               }}
             />
           ))}
+        </View>
+
+        <View className="gap-8 pt-16">
+          <Text variant="title-3" color="fg" accessibilityRole="header">
+            Legal
+          </Text>
+          <View className="overflow-hidden rounded-lg border border-line bg-surface">
+            <ListItem
+              icon="document-text-outline"
+              label="Terms"
+              onPress={() => openLegal('terms')}
+            />
+            <View className="ml-52 h-px bg-line" />
+            <ListItem
+              icon="shield-checkmark-outline"
+              label="Privacy"
+              onPress={() => openLegal('privacy')}
+            />
+          </View>
         </View>
       </View>
     </View>

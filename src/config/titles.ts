@@ -28,6 +28,10 @@ export const PAGE_TITLES = {
   orders: 'Orders',
   support: 'Contact support',
   settings: 'Settings',
+  fashionNews: 'Fashion news',
+  help: 'Help & support',
+  terms: 'Terms',
+  privacy: 'Privacy policy',
   designSystem: 'Design system',
 } as const;
 
