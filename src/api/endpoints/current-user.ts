@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { requestData } from '../client';
 import { bool, dateOnly, id } from '../helpers';
 
+import { AddressSchema } from './address';
+
 /**
  * `/currentUser` (POST, auth) — returns `{ status, message, data: User }`.
  *
@@ -19,16 +21,6 @@ const UsertypeSchema = z
     id,
     name: z.string().optional(),
     store_id: id.nullable().optional(),
-  })
-  .passthrough();
-
-const AddressSchema = z
-  .object({
-    id,
-    address: z.string(),
-    state_id: id.nullable().optional(),
-    city: z.string().nullable().optional(),
-    isDefault: bool.optional(),
   })
   .passthrough();
 

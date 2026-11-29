@@ -10,6 +10,7 @@ const env = {
   EXPO_PUBLIC_AUTH_URL: 'https://auth.e2e.test',
   EXPO_PUBLIC_API_URL: 'https://api.e2e.test',
   EXPO_PUBLIC_MEDIA_URL_PREFIX: 'https://media.e2e.test/',
+  EXPO_PUBLIC_APP_URL: 'https://app.e2e.test',
 };
 
 function run(command) {

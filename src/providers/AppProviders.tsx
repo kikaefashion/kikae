@@ -10,6 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { createQueryClient } from '@/api/query-client';
 import { ToastProvider } from '@/components/ui/toast';
+import { restoreOnboarding } from '@/features/onboarding/onboarding-store';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { hydrateSessionUser, restoreSession } from '@/session/session-store';
 
@@ -37,6 +38,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
     void (async () => {
       try {
         await restoreSession();
+        await restoreOnboarding();
       } finally {
         setSessionReady(true);
         // Backfill the user id for sessions persisted before the id was stored

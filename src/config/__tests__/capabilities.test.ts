@@ -10,6 +10,10 @@ describe('capabilities', () => {
       googleSignIn: false,
       cartEnabled: true,
       customSizeEnabled: false,
+      customOrdersEnabled: false,
+      storeRunwayEnabled: true,
+      vendorToolsEnabled: false,
+      wishlistEnabled: false,
     });
   });
 });

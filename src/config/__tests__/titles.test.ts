@@ -20,8 +20,14 @@ describe('document titles', () => {
   it('centralizes every per-route page title', () => {
     expect(PAGE_TITLES).toEqual({
       login: 'Log in',
+      register: 'Register',
+      verifyEmail: 'Verify email',
+      forgotPassword: 'Forgot password',
+      resetPassword: 'Reset password',
+      onboarding: 'Onboarding',
       home: 'Home',
       discover: 'Discover',
+      discoverSearch: 'Search',
       runway: 'Runway',
       makeup: 'Makeup',
       profile: 'Profile',
@@ -29,8 +35,20 @@ describe('document titles', () => {
       checkout: 'Checkout',
       notifications: 'Notifications',
       stores: 'Stores',
+      store: 'Store',
       freebies: 'Freebies',
+      orders: 'Orders',
+      support: 'Contact support',
+      settings: 'Settings',
+      fashionNews: 'Fashion news',
+      help: 'Help & support',
+      terms: 'Terms',
+      privacy: 'Privacy policy',
       designSystem: 'Design system',
+      account: 'Account',
+      addresses: 'Addresses',
+      wishlist: 'Wishlist',
+      deleteAccount: 'Delete account',
     });
   });
 });

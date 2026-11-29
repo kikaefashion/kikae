@@ -1,0 +1,14 @@
+{
+  "status": true,
+  "message": "Fashion news retrieved successfully.",
+  "data": {
+    "id": 1,
+    "title": "Ankara trends for the season",
+    "content": "First paragraph.\n\nSecond paragraph.",
+    "excerpt": "A look at ankara",
+    "image": "profile-pic/ankara.webp",
+    "status": "published",
+    "published_at": "2026-11-01T10:00:00.000000Z",
+    "author": "Ada"
+  }
+}

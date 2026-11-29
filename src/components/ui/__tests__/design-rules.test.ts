@@ -34,8 +34,10 @@ const fontRuleFiles = files.filter((file) => file !== TEXT_COMPONENT);
 
 const HEX =
   /#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/;
-// Tailwind arbitrary values always take the form `utility-[value]`.
-const ARBITRARY = /-\[[^\]]+\]/;
+// Tailwind arbitrary values always take the form `utility-[value]`, i.e. a
+// word character immediately before `-[`. Requiring that character avoids
+// false positives on regex character classes like `[0-9a-f]{8}-[0-9a-f]{4}`.
+const ARBITRARY = /[a-zA-Z0-9]-\[[^\]]+\]/;
 const FONT_FAMILY = /\bfontFamily\s*:/;
 const FONT_WEIGHT = /\bfontWeight\s*:/;
 const FONT_CLASS = /\bfont-[a-z][a-z0-9-]*\b/;

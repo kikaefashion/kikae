@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { fireEvent, render, screen, waitFor } from '@/test-utils/render';
 import { server } from '@/test-utils/msw/server';
 import {
@@ -15,7 +17,19 @@ import {
   setSessionUserId,
 } from '@/session/session-store';
 
+import { hasSeenOnboarding } from '@/features/onboarding/onboarding-store';
+
+import { login } from '@/api/endpoints/login';
+
 import { LoginScreen } from '../login-screen';
+import {
+  clearPendingLoginBanner,
+  clearPendingLoginEmail,
+  clearPendingVerificationEmail,
+  getPendingVerificationEmail,
+  setPendingLoginBanner,
+  setPendingLoginEmail,
+} from '../verification-flow';
 
 const mockReplace = jest.fn();
 const mockUseLocalSearchParams = jest.fn();
@@ -23,6 +37,8 @@ const mockUseLocalSearchParams = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace }),
   useLocalSearchParams: () => mockUseLocalSearchParams(),
+  router: { replace: (href: unknown) => mockReplace(href) },
+  Link: ({ children }: { children: ReactNode }) => children,
 }));
 
 jest.mock('@/session/session-store', () => ({
@@ -31,12 +47,25 @@ jest.mock('@/session/session-store', () => ({
   setSessionUserId: jest.fn(),
 }));
 
+jest.mock('@/features/onboarding/onboarding-store', () => ({
+  hasSeenOnboarding: jest.fn(),
+}));
+
+jest.mock('@/api/endpoints/login', () => {
+  const actual = jest.requireActual('@/api/endpoints/login');
+  return { ...actual, login: jest.fn(actual.login) };
+});
+
 const mockPersistSession = persistSession as jest.MockedFunction<
   typeof persistSession
 >;
 const mockSetGuest = setGuest as jest.MockedFunction<typeof setGuest>;
 const mockSetSessionUserId = setSessionUserId as jest.MockedFunction<
   typeof setSessionUserId
+>;
+const mockLogin = login as jest.MockedFunction<typeof login>;
+const mockHasSeenOnboarding = hasSeenOnboarding as jest.MockedFunction<
+  typeof hasSeenOnboarding
 >;
 
 async function fillAndSubmit(email: string, password: string) {
@@ -48,7 +77,11 @@ async function fillAndSubmit(email: string, password: string) {
 describe('LoginScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockHasSeenOnboarding.mockReturnValue(true);
     mockUseLocalSearchParams.mockReturnValue({});
+    clearPendingVerificationEmail();
+    clearPendingLoginEmail();
+    clearPendingLoginBanner();
   });
 
   it('shows inline errors and makes no request on empty submit', async () => {
@@ -83,6 +116,18 @@ describe('LoginScreen', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/cart'));
   });
 
+  it('routes to onboarding after the first login when unseen', async () => {
+    mockHasSeenOnboarding.mockReturnValue(false);
+    server.use(loginSuccess);
+
+    await render(<LoginScreen />);
+    await fillAndSubmit('ada@example.com', 'password');
+
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith('/onboarding'),
+    );
+  });
+
   it('shows the generic inline error on wrong password', async () => {
     server.use(loginInvalid);
 
@@ -99,17 +144,17 @@ describe('LoginScreen', () => {
     expect(mockPersistSession).not.toHaveBeenCalled();
   });
 
-  it('shows the message for an unverified account', async () => {
+  it('routes to verify-email with the email held in memory for an unverified account', async () => {
     server.use(loginUnverified);
 
     await render(<LoginScreen />);
     await fillAndSubmit('ada@example.com', 'password');
 
-    expect(
-      await screen.findByText(
-        'Please verify your email address before logging in.',
-      ),
-    ).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith('/verify-email'),
+    );
+    expect(getPendingVerificationEmail()).toBe('ada@example.com');
+    expect(mockPersistSession).not.toHaveBeenCalled();
   });
 
   it('shows the offline banner and preserves typed values on network failure', async () => {
@@ -123,6 +168,22 @@ describe('LoginScreen', () => {
     ).toBeOnTheScreen();
     expect(screen.getByDisplayValue('ada@example.com')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('password')).toBeOnTheScreen();
+  });
+
+  it('shows the timeout banner, not offline, on a server timeout', async () => {
+    mockLogin.mockResolvedValueOnce({ kind: 'timeout' });
+
+    await render(<LoginScreen />);
+    await fillAndSubmit('ada@example.com', 'password');
+
+    expect(
+      await screen.findByText(
+        'The server took too long to respond. Please try again.',
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.queryByText("You're offline — check your connection"),
+    ).not.toBeOnTheScreen();
   });
 
   it('retries the login from the offline banner', async () => {
@@ -194,5 +255,40 @@ describe('LoginScreen', () => {
     expect(
       screen.getByRole('button', { name: 'Hide password' }),
     ).toBeOnTheScreen();
+  });
+
+  it('links to the register screen', async () => {
+    await render(<LoginScreen />);
+
+    expect(
+      screen.getByRole('link', { name: 'New here? Create account' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('links to the forgot-password screen', async () => {
+    await render(<LoginScreen />);
+
+    expect(
+      screen.getByRole('link', { name: 'Forgot password?' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('shows the password-updated banner when arriving from reset', async () => {
+    setPendingLoginBanner('Password updated. Log in with your new password.');
+
+    await render(<LoginScreen />);
+
+    expect(
+      screen.getByText('Password updated. Log in with your new password.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('pre-fills the email from the pending login email', async () => {
+    setPendingLoginEmail('ada@example.com');
+
+    await render(<LoginScreen />);
+
+    expect(screen.getByDisplayValue('ada@example.com')).toBeOnTheScreen();
+    expect(getPendingVerificationEmail()).toBeNull();
   });
 });

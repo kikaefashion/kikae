@@ -1,18 +1,38 @@
 import type { Page } from '@playwright/test';
 
 import {
+  areas,
   banners,
   cart,
   categories,
   currentUser,
   freebie,
   home,
+  imageSearch,
+  logistics,
+  logisticStates,
   loginInvalid,
   loginSuccess,
   loginUnverified,
+  makeupProducts,
+  news,
+  newsArticle,
+  orders,
+  paymentQuote,
   product,
   productGallery,
+  runway,
+  search,
+  store,
 } from '../fixtures';
+import {
+  confirmVerificationCodeSuccess,
+  registerSuccess,
+  sendCodeSuccess,
+  sendVerificationCodeSuccess,
+  updatePasswordSuccess,
+  verifyCodeSuccess,
+} from '../fixtures/auth';
 
 /**
  * These must match the DUMMY EXPO_PUBLIC_* values inlined at build time by
@@ -35,6 +55,11 @@ export async function mockBackend(
   page: Page,
   login: LoginMock = 'success',
 ): Promise<void> {
+  // Mark onboarding as seen so auth tests exercise the post-onboarding path.
+  await page.addInitScript(() => {
+    window.localStorage.setItem('kikae.onboarding.seen', '1');
+  });
+
   // Registered first → checked last (Playwright checks the newest route first).
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url());
@@ -75,6 +100,54 @@ export async function mockBackend(
     }
   });
 
+  await page.route(`${AUTH_URL}/register`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(registerSuccess),
+    });
+  });
+
+  await page.route(`${API_URL}/send-verification-code`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(sendVerificationCodeSuccess),
+    });
+  });
+
+  await page.route(`${API_URL}/confirm-verification-code`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(confirmVerificationCodeSuccess),
+    });
+  });
+
+  await page.route(`${API_URL}/sendCode`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(sendCodeSuccess),
+    });
+  });
+
+  await page.route(`${API_URL}/verifyCode`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(verifyCodeSuccess),
+    });
+  });
+
+  await page.route(`${API_URL}/updatePassword`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(updatePasswordSuccess),
+    });
+  });
+
   await page.route(`${API_URL}/currentUser`, async (route) => {
     await route.fulfill({
       status: 200,
@@ -83,11 +156,69 @@ export async function mockBackend(
     });
   });
 
+  // Profile & account (F9): edit details, change password, delete account,
+  // profile-photo upload.
+  await page.route(`${API_URL}/adminUpdateUser`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        status: true,
+        message: 'ok',
+        data: { ...currentUser.data, fname: 'Adaeze' },
+      }),
+    });
+  });
+
+  await page.route(`${API_URL}/changePassword`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ status: true, message: 'Password changed.' }),
+    });
+  });
+
+  await page.route(`${API_URL}/deleteUserAccount`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ status: true, message: 'ok' }),
+    });
+  });
+
+  await page.route(`${API_URL}/uploadFile`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        status: true,
+        message: 'ok',
+        data: 'profile-pic/avatar.jpg',
+      }),
+    });
+  });
+
   await page.route(`${API_URL}/v2/categories`, async (route) => {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(categories),
+    });
+  });
+
+  await page.route(`${API_URL}/searchProducts`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(search),
+    });
+  });
+
+  await page.route(`${API_URL}/products/image-search`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(imageSearch),
     });
   });
 
@@ -171,6 +302,20 @@ export async function mockBackend(
     });
   });
 
+  await page.route(`${API_URL}/getUserOrders`, async (route) => {
+    const body = JSON.parse(route.request().postData() ?? '{}') as {
+      id?: unknown;
+    };
+    const single = body.id !== undefined;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(
+        single ? { status: true, message: 'ok', data: orders.data[0] } : orders,
+      ),
+    });
+  });
+
   await page.route(`${API_URL}/addToCart`, async (route) => {
     await route.fulfill({
       status: 200,
@@ -209,6 +354,155 @@ export async function mockBackend(
       body: JSON.stringify({ status: true, message: 'ok' }),
     });
   });
+
+  await page.route(`${API_URL}/uniqueLogisticState`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(logisticStates),
+    });
+  });
+
+  await page.route(`${API_URL}/uniqueLogisticStateArea`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(areas),
+    });
+  });
+
+  await page.route(`${API_URL}/stateAreaLogistic`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(logistics),
+    });
+  });
+
+  await page.route(`${API_URL}/getPayment`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(paymentQuote),
+    });
+  });
+
+  // Storefront: a single store whose product list mixes a product and a makeup
+  // service, so the Products / Makeup tab split can be asserted end-to-end.
+  await page.route(/\/store\/get\//, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: true, store: store.store }),
+    });
+  });
+
+  await page.route(`${API_URL}/getStoreProducts`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ status: true, message: 'ok', data: store.products }),
+    });
+  });
+
+  // Makeup tab: the shared products list, filtered client-side to services.
+  await page.route(`${API_URL}/getProducts`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(makeupProducts),
+    });
+  });
+
+  await page.route(`${API_URL}/getFollowers`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ status: true, message: 'ok', data: store.followers }),
+    });
+  });
+
+  await page.route(`${API_URL}/getStoreLikes`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ status: true, message: 'ok', data: store.likes }),
+    });
+  });
+
+  // Runway ("Boomerang") feed: list, stores cache, like/unlike.
+  await page.route(`${API_URL}/getStores`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        status: true,
+        message: 'ok',
+        data: [
+          {
+            id: 'a11501f1-a498-43d0-8113-3bb43cf7ae4b',
+            name: 'Dexha Fashion',
+            primary_media: null,
+            logo: null,
+          },
+          { id: 'store-2', name: 'Kiki Lagos', primary_media: null, logo: null },
+        ],
+      }),
+    });
+  });
+
+  await page.route(`${API_URL}/getBoomerangs`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(runway),
+    });
+  });
+
+  await page.route(`${API_URL}/runway/like`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        status: true,
+        message: 'Liked successfully.',
+        data: { liked: true, total_likes: 2 },
+      }),
+    });
+  });
+
+  await page.route(`${API_URL}/runway/unlike`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        status: true,
+        message: 'Unliked successfully.',
+        data: { liked: false, total_likes: 0 },
+      }),
+    });
+  });
+
+  // Fashion news (F12): the list is paginated server-side; the article route is
+  // more specific and registered after the list so Playwright checks it first.
+  await page.route(/\/customer\/v2\/browse\/fashion-news/, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(news),
+    });
+  });
+
+  await page.route(
+    /\/customer\/v2\/browse\/fashion-news\/\d+$/,
+    async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(newsArticle),
+      });
+    },
+  );
 
   // Serve a 1x1 image for media requests so product images never hit the
   // "unmocked dummy host" guard and trigger a real network load.

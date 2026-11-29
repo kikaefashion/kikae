@@ -62,4 +62,14 @@ describe('Gallery', () => {
     expect(screen.queryByRole('button', { name: 'Previous image' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Next image' })).toBeNull();
   });
+
+  it('marks the gallery container as a group via the cross-platform role prop', async () => {
+    await render(<Gallery images={[{ url: 'a.webp' }]} alt="Dress" />);
+
+    // `accessibilityRole="group"` is not valid on Android and crashes the
+    // native view; the ARIA `role` prop is the cross-platform-safe equivalent.
+    const group = screen.getByLabelText('Dress gallery');
+    expect(group.props.role).toBe('group');
+    expect(group.props.accessibilityRole).toBeUndefined();
+  });
 });

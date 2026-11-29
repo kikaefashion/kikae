@@ -160,7 +160,7 @@ export function Gallery({ images, alt }: GalleryProps) {
     <View
       ref={pagerRef}
       tabIndex={0}
-      accessibilityRole="group"
+      role="group"
       accessibilityLabel={`${alt} gallery`}
       onLayout={(event: LayoutChangeEvent) =>
         setContainerWidth(event.nativeEvent.layout.width)

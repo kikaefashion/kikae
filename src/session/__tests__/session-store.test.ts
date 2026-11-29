@@ -18,6 +18,7 @@ import {
   subscribe,
 } from '../session-store';
 import { tokenStorage } from '../token-storage';
+import { guestStorage } from '../guest-storage';
 
 jest.mock('../token-storage', () => ({
   tokenStorage: {
@@ -27,6 +28,14 @@ jest.mock('../token-storage', () => ({
     getUserId: jest.fn(),
     setUserId: jest.fn(),
     removeUserId: jest.fn(),
+  },
+}));
+
+jest.mock('../guest-storage', () => ({
+  guestStorage: {
+    get: jest.fn().mockResolvedValue(false),
+    set: jest.fn(),
+    remove: jest.fn(),
   },
 }));
 
@@ -89,6 +98,15 @@ describe('session-store', () => {
     await restoreSession();
 
     expect(hasSession()).toBe(false);
+  });
+
+  it('restores a persisted guest flag', async () => {
+    mockGetToken.mockResolvedValue(null);
+    (guestStorage.get as jest.Mock).mockResolvedValue(true);
+
+    await restoreSession();
+
+    expect(isGuest()).toBe(true);
   });
 
   it('persists a session and exposes the userId', async () => {

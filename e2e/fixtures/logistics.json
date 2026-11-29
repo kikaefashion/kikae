@@ -1,0 +1,25 @@
+{
+  "message": "Logistics fetched successfully!",
+  "logistics": [
+    {
+      "logistic_id": 1,
+      "logistic_name": "Kikae Logistics",
+      "state_id": 25,
+      "state_name": "Lagos",
+      "area_id": 10,
+      "area": "Ikeja",
+      "cost": 2000,
+      "extra_pickup_increment": 500
+    },
+    {
+      "logistic_id": 2,
+      "logistic_name": "Swift Delivery",
+      "state_id": 25,
+      "state_name": "Lagos",
+      "area_id": 11,
+      "area": "Ikeja",
+      "cost": 2500,
+      "extra_pickup_increment": 500
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "store": {
+    "id": "store-1",
+    "name": "Ada Threads",
+    "logo": "profile-pic/cover.webp",
+    "primary_media": "profile-pic/Hb.webp",
+    "description": "Trendy streetwear and made-in-Nigeria pieces.",
+    "address": "12 Broad Street, Lagos Island",
+    "phone": "234,8000000000",
+    "views": 120,
+    "user_id": 9
+  },
+  "products": [
+    {
+      "id": 243,
+      "name": "Black Printed Tribal Pattern Hoodie",
+      "price": 20000,
+      "old_price": 27000,
+      "units": 5,
+      "thrift": false,
+      "ratings": [{ "rating": 4 }],
+      "media": [{ "url": "profile-pic/Qu1w5.webp" }],
+      "shop": { "id": "store-1", "name": "Ada Threads" },
+      "likes": [],
+      "isMakeup": 0
+    },
+    {
+      "id": 244,
+      "name": "Glam bridal makeup",
+      "price": 25000,
+      "old_price": null,
+      "units": -1,
+      "thrift": null,
+      "ratings": [],
+      "media": [{ "url": "profile-pic/makeup.webp" }],
+      "shop": { "id": "store-1", "name": "Ada Threads" },
+      "likes": [],
+      "isMakeup": 1
+    }
+  ],
+  "followers": [],
+  "likes": []
+}

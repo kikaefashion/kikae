@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { parseIsoDate } from '@/utils/date';
+
 /**
  * Zod helpers for the Kikae API (backend-findings.md — Frontend API-client rules).
  *
@@ -25,13 +27,37 @@ export const money = z
     message: 'invalid money value',
   });
 
+/** Money that also tolerates `null` (nullable decimal columns) → `0`. */
+export const nullableMoney = z
+  .union([z.number(), z.string(), z.null()])
+  .transform((value) => (value === null ? 0 : Number(value)))
+  .refine((value) => Number.isFinite(value), {
+    message: 'invalid money value',
+  });
+
+/**
+ * Stock units. The backend uses `-1` for makeup services ("unlimited"), `0`
+ * for sold out, and positive integers otherwise; rejecting `-1` fails the
+ * whole home/order payload.
+ */
+export const units = z.coerce
+  .number()
+  .int()
+  .refine((value) => value >= -1, {
+    message: 'units must be -1 (unlimited) or a non-negative integer',
+  });
+
 /** Ids: bigint auto-increment → number; `stores.id` / `products.store_id` → UUID string. */
 export const id = z.union([z.number(), z.string()]);
 
-/** Timestamps: UTC ISO-8601 strings ending in `Z` (verified against real payloads). */
+/**
+ * Timestamps: UTC ISO-8601 strings ending in `Z` (verified against real
+ * payloads). Parsed via `parseIsoDate` so Laravel's 6-digit microsecond
+ * fraction does not fail on Hermes/JSC (which reject >3 fractional digits).
+ */
 export const dateTime = z
   .string()
-  .refine((value) => !Number.isNaN(Date.parse(value)), {
+  .refine((value) => !Number.isNaN(parseIsoDate(value).getTime()), {
     message: 'invalid date-time',
   });
 

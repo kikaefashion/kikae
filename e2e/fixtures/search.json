@@ -1,0 +1,66 @@
+{
+  "status": true,
+  "message": "Search results",
+  "data": {
+    "products": [
+      {
+        "id": 243,
+        "name": "Black Printed Tribal Pattern Hoodie",
+        "price": 20000,
+        "old_price": 27000,
+        "units": 5,
+        "thrift": false,
+        "ratings": [{ "rating": 4 }],
+        "media": [{ "url": "profile-pic/Qu1w5.webp" }],
+        "shop": {
+          "id": "a11501f1-a498-43d0-8113-3bb43cf7ae4b",
+          "name": "Dexha Fashion"
+        },
+        "likes": [],
+        "product_subcategory_id": 10,
+        "product_type_id": 43
+      },
+      {
+        "id": 244,
+        "name": "White linen shirt",
+        "price": 8000,
+        "old_price": null,
+        "units": 3,
+        "thrift": true,
+        "ratings": [{ "rating": 5 }, { "rating": 4 }],
+        "media": [{ "url": "profile-pic/shirt.webp" }],
+        "shop": {
+          "id": "store-2",
+          "name": "Kiki Lagos"
+        },
+        "likes": [],
+        "product_subcategory_id": 11,
+        "product_type_id": 44
+      },
+      {
+        "id": 245,
+        "name": "Leather handbag",
+        "price": 45000,
+        "old_price": 50000,
+        "units": 2,
+        "thrift": false,
+        "ratings": [{ "rating": 5 }],
+        "media": [{ "url": "profile-pic/bag.webp" }],
+        "shop": {
+          "id": "store-3",
+          "name": "Lagos Leather"
+        },
+        "likes": [],
+        "product_subcategory_id": 11,
+        "product_type_id": 45
+      }
+    ],
+    "stores": [
+      {
+        "id": "a11501f1-a498-43d0-8113-3bb43cf7ae4b",
+        "name": "Dexha Fashion",
+        "logo": "profile-pic/Hb.webp"
+      }
+    ]
+  }
+}

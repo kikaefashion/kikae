@@ -90,6 +90,29 @@ describe('HomeDataSchema', () => {
     // Unknown top-level keys are dropped.
     expect('sponsored' in parsed).toBe(false);
   });
+
+  it('accepts units -1 (unlimited makeup services)', () => {
+    const parsed = HomeDataSchema.parse({
+      new_arrivals: [
+        {
+          id: 248,
+          name: 'My makeup service',
+          price: 0,
+          old_price: null,
+          status: 'approved',
+          units: -1,
+          thrift: false,
+          store: { id: 'store-1', name: 'Oghosa stores', logo: null },
+        },
+      ],
+      featured_products: [],
+      thrift_products: [],
+      freebies: [],
+      trending_categories: [],
+    });
+
+    expect(parsed.new_arrivals[0].units).toBe(-1);
+  });
 });
 
 describe('fetchHome', () => {

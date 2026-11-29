@@ -1,10 +1,12 @@
 import { router, usePathname, type Href } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge } from '@/components/ui/badge';
 import { IconButton } from '@/components/ui/icon-button';
 import { type IconName } from '@/components/ui/icon';
+import { SearchBar } from '@/components/ui/search-bar';
 import { Text } from '@/components/ui/text';
 import { requireAuth } from '@/features/auth/require-auth';
 import { useSessionStatus } from '@/session/session-store';
@@ -56,6 +58,14 @@ export function TopBar({
     router.push(requireAuth(target, signedIn, pathname));
   };
 
+  const [searchText, setSearchText] = useState('');
+  const commitSearch = (value: string) => {
+    const q = value.trim();
+    router.push(
+      q ? (`/discover?q=${encodeURIComponent(q)}` as Href) : ('/discover' as Href),
+    );
+  };
+
   return (
     <View
       className="flex-row items-center justify-between border-b border-line bg-surface px-16"
@@ -65,11 +75,22 @@ export function TopBar({
         Kikae
       </Text>
       <View className="flex-row items-center gap-8">
-        <IconButton
-          icon="search-outline"
-          label="Search"
-          onPress={() => router.push('/discover' as Href)}
-        />
+        {isDesktop ? (
+          <SearchBar
+            value={searchText}
+            onChangeText={setSearchText}
+            onDebouncedChange={commitSearch}
+            onSubmit={() => commitSearch(searchText)}
+            hideLabel
+            className="w-80"
+          />
+        ) : (
+          <IconButton
+            icon="search-outline"
+            label="Search"
+            onPress={() => router.push('/discover?focus=1' as Href)}
+          />
+        )}
         <BadgedIcon
           icon="cart-outline"
           label="Cart"

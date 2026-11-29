@@ -53,3 +53,4 @@ test-results/
 .husky/_
 
 docs/backend-findings.md
+*.log

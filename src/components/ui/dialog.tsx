@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ElementRef } from 'react';
+import { useEffect, useRef, type ElementRef, type ReactNode } from 'react';
 import { Modal, Platform, View } from 'react-native';
 
 import { Button, type ButtonVariant } from '@/components/ui/button';
@@ -23,6 +23,8 @@ export interface DialogProps {
   label: string;
   title: string;
   body?: string;
+  /** Custom body content (e.g. a form field) rendered between body and actions. */
+  content?: ReactNode;
   /** Error accent + icon for confirmations of destructive actions. */
   destructive?: boolean;
   /** Icon override; defaults to a destructive/notice glyph. */
@@ -75,6 +77,7 @@ export function Dialog({
   label,
   title,
   body,
+  content,
   destructive = false,
   icon,
   actions,
@@ -155,6 +158,8 @@ export function Dialog({
               {body}
             </Text>
           ) : null}
+
+          {content}
 
           <View className="flex-row justify-end gap-8 pt-8">
             {actions.map((action) => (

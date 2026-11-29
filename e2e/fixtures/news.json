@@ -1,0 +1,30 @@
+{
+  "status": true,
+  "message": "Fashion news retrieved successfully.",
+  "data": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 20,
+    "total": 2,
+    "data": [
+      {
+        "id": 1,
+        "title": "Ankara trends for the season",
+        "excerpt": "A look at ankara",
+        "image": "profile-pic/ankara.webp",
+        "status": "published",
+        "published_at": "2026-11-01T10:00:00.000000Z",
+        "author": "Ada"
+      },
+      {
+        "id": 2,
+        "title": "Scheduled story",
+        "excerpt": null,
+        "image": null,
+        "status": "published",
+        "published_at": "2099-01-01T00:00:00.000000Z",
+        "author": "Editor"
+      }
+    ]
+  }
+}

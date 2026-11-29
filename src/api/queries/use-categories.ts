@@ -11,5 +11,6 @@ export function useCategories() {
     queryKey: queryKeys.categories,
     queryFn: ({ signal }) => fetchCategories(signal),
     staleTime: CATEGORY_TREE_STALE_TIME,
+    refetchOnWindowFocus: false,
   });
 }

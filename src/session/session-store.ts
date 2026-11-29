@@ -11,6 +11,7 @@ import {
 } from '@/api/identity';
 
 import { tokenStorage } from './token-storage';
+import { guestStorage } from './guest-storage';
 
 export interface Session {
   token: string;
@@ -46,12 +47,17 @@ export function getSessionStatus(): SessionStatus {
   return status;
 }
 
-/** Hydrates the in-memory session (token + user id) from persisted storage. */
+/** Hydrates the in-memory session (token + user id + guest flag) from storage. */
 export async function restoreSession(): Promise<void> {
   const token = await tokenStorage.getToken();
   if (token) {
     const userId = await tokenStorage.getUserId();
     setSession({ token, userId });
+  }
+  try {
+    if (await guestStorage.get()) guest = true;
+  } catch {
+    // Never block hydration on a persistence failure.
   }
   setStatus(token ? 'signedIn' : 'signedOut');
 }
@@ -91,6 +97,11 @@ export function isGuest(): boolean {
 export function setGuest(next: boolean): void {
   if (guest !== next) {
     guest = next;
+    if (next) {
+      void guestStorage.set();
+    } else {
+      void guestStorage.remove();
+    }
     notify();
   }
 }

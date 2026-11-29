@@ -140,6 +140,7 @@ export async function request(options: RequestOptions): Promise<unknown> {
 
   if (response.status === 401) {
     clearSession(); // signal sign-out; Sanctum tokens do not refresh
+    if (__DEV__) console.warn(`401 ${options.path}: session expired`);
     throw new ApiError(
       'unauthorized',
       'Your session has expired. Please sign in again.',
@@ -151,7 +152,9 @@ export async function request(options: RequestOptions): Promise<unknown> {
   }
 
   if (response.status === 422) {
-    throw new ApiError('validation', extractMessage(json), {
+    const message = extractMessage(json);
+    if (__DEV__) console.warn(`422 ${options.path}: ${message}`);
+    throw new ApiError('validation', message, {
       status: 422,
       fieldErrors: extractFieldErrors(json),
       body: json,
@@ -159,7 +162,9 @@ export async function request(options: RequestOptions): Promise<unknown> {
   }
 
   if (!response.ok) {
-    throw new ApiError('http', extractMessage(json), {
+    const message = extractMessage(json);
+    if (__DEV__) console.warn(`${response.status} ${options.path}: ${message}`);
+    throw new ApiError('http', message, {
       status: response.status,
       body: json,
     });
@@ -179,16 +184,45 @@ export async function requestData<T>(
   const json = await request(options);
 
   if (!isRecord(json)) {
+    if (__DEV__) {
+      console.warn(`${options.path}: response body was not a JSON object`);
+    }
     throw new ApiError('parse', 'Response body was not a JSON object');
   }
 
   if (isFailureFlag(json.status) || isFailureFlag(json.success)) {
-    throw new ApiError('api', extractMessage(json.message ?? json.error));
+    const message = extractMessage(json.message ?? json.error);
+    if (__DEV__) {
+      console.warn(`${options.path}: api returned failure: ${message}`);
+    }
+    throw new ApiError('api', message);
   }
 
   const data = 'data' in json ? json.data : json;
   const parsed = options.dataSchema.safeParse(data);
   if (!parsed.success) {
+    if (__DEV__) {
+      const fields = parsed.error.issues
+        .map((issue) => issue.path.join('.') || '(root)')
+        .join(', ');
+      console.warn(
+        `${options.method ?? 'GET'} ${options.path}: schema mismatch on field(s): ${fields}`,
+      );
+
+      const sample = Array.isArray(data) ? data[0] : data;
+      if (isRecord(sample)) {
+        const shape: Record<string, unknown> = {};
+        for (const key of Object.keys(sample)) {
+          const value = sample[key];
+          shape[key] = isRecord(value)
+            ? Object.keys(value)
+            : Array.isArray(value)
+              ? `array(${value.length})`
+              : typeof value;
+        }
+        console.warn(`${options.path}: first record shape:`, shape);
+      }
+    }
     throw new ApiError(
       'parse',
       'Response data did not match the expected shape',

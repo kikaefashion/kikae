@@ -173,12 +173,26 @@ function CartContent() {
 
   if (lines.length === 0 && failedCount === 0) {
     return (
-      <EmptyState
-        title="Your cart is empty"
-        hint="Items you add to your cart will appear here."
-        actionLabel="Browse Home"
-        onActionPress={() => router.push('/' as Href)}
-      />
+      <View className="flex-1 items-center justify-center gap-12 px-16">
+        <EmptyState
+          title="Your cart is empty"
+          hint="Items you add to your cart will appear here."
+          actionLabel="Browse Home"
+          onActionPress={() => router.push('/' as Href)}
+        />
+        <Link href={'/orders' as Href} asChild>
+          <Pressable accessibilityRole="link" className="mt-4">
+            <Text
+              variant="callout"
+              color="fg"
+              weight="medium"
+              className="underline"
+            >
+              My orders
+            </Text>
+          </Pressable>
+        </Link>
+      </View>
     );
   }
 

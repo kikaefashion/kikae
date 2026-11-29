@@ -13,11 +13,6 @@ import { roles } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync();
 
-// Resolve deep links (e.g. "/") to the main tab group's initial route.
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
-
 export default function RootLayout() {
   const canvas = roles[useScheme()].canvas;
   const status = useSessionStatus();
@@ -42,9 +37,24 @@ export default function RootLayout() {
         <Stack.Protected guard={auth} redirectTo="/">
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
+        <Stack.Screen name="onboarding" />
         <Stack.Screen name="cart" />
         <Stack.Screen name="checkout" />
+        <Stack.Screen name="pay" />
         <Stack.Screen name="notifications" />
+        <Stack.Screen name="orders/index" />
+        <Stack.Screen name="orders/[id]" />
+        <Stack.Screen name="account/index" />
+        <Stack.Screen name="account/delete" />
+        <Stack.Screen name="addresses" />
+        <Stack.Screen name="wishlist" />
+        <Stack.Screen name="store/runway_videos/[id]" />
+        <Stack.Screen name="support" />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="news/index" />
+        <Stack.Screen name="news/[id]" />
+        <Stack.Screen name="help" />
+        <Stack.Screen name="legal/[doc]" />
         <Stack.Screen name="design-system" />
       </Stack>
     </AppProviders>
