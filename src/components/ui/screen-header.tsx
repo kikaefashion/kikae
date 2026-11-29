@@ -46,6 +46,7 @@ export function ScreenHeader({ title, right, backHref }: ScreenHeaderProps) {
             variant="title-3"
             color="fg"
             numberOfLines={1}
+            accessibilityRole="header"
             className="flex-1"
           >
             {title}

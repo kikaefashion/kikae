@@ -66,6 +66,7 @@ function AddressCard({
       <Pressable
         accessibilityRole="radio"
         accessibilityState={{ checked: selected }}
+        aria-checked={selected}
         accessibilityLabel={`${name}, ${formatAddressPhone(address.phone)}, ${address.address}, ${location}`}
         onPress={onSelect}
         className="flex-1 flex-row items-start gap-12"

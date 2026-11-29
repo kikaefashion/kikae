@@ -128,7 +128,7 @@ test.describe('login flow', () => {
     await expect(page).toHaveURL('/');
   });
 
-  test('keyboard: Tab order follows Email → Password → toggle → Login → guest', async ({
+  test('keyboard: Tab order follows Email → Password → toggle → forgot → Login → guest', async ({
     page,
   }) => {
     await openLogin(page, 'success');
@@ -139,6 +139,10 @@ test.describe('login flow', () => {
     await page.keyboard.press('Tab');
     await expect(
       page.getByRole('button', { name: 'Show password', exact: true }),
+    ).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(
+      page.getByRole('link', { name: 'Forgot password?' }),
     ).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(loginButton(page)).toBeFocused();

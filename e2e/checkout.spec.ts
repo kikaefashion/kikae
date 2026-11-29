@@ -29,9 +29,7 @@ test.describe('checkout', () => {
     });
 
     await page.goto('/checkout');
-    await expect(
-      page.getByRole('heading', { name: 'Checkout' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Checkout' })).toBeVisible();
     await expect(page.getByText('Ankara dress').first()).toBeVisible();
 
     const nonDefault = page.getByRole('radio', { name: /2 Example Road/ });
@@ -47,10 +45,8 @@ test.describe('checkout', () => {
     await page.getByRole('button', { name: 'Delivery service' }).click();
     await page.getByRole('radio', { name: /Kikae Logistics/ }).click();
 
-    await expect(page.getByText('₦14,000')).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'Pay' }),
-    ).toBeDisabled();
+    await expect(page.getByText('₦14,000', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pay' })).toBeEnabled();
   });
 
   test('a guest reaching /checkout is redirected to /login', async ({

@@ -3,9 +3,15 @@ import { expect, test } from '@playwright/test';
 import { mockBackend } from './support/backend';
 
 test.describe('makeup', () => {
-  test('lists services only and a price filter narrows them', async ({ page }) => {
+  test('lists services only and a price filter narrows them', async ({
+    page,
+  }) => {
     await mockBackend(page, 'success');
-    await page.goto('/makeup');
+    await page.goto('/login');
+    await page
+      .getByRole('button', { name: 'Continue as guest', exact: true })
+      .click();
+    await page.getByRole('tab', { name: 'Makeup', exact: true }).click();
 
     // The Makeup tab lists only isMakeup services, never the regular product.
     await expect(page.getByText('Glam bridal makeup')).toBeVisible();
@@ -27,8 +33,14 @@ test.describe('makeup', () => {
 
   test('storefront runway tab lists rows and a row opens the feed', async ({
     page,
+    context,
   }) => {
     await mockBackend(page, 'success');
+    // The row opens the (gated) Runway tab, so browse as a signed-in user.
+    await context.addInitScript(() => {
+      window.localStorage.setItem('kikae.auth.token', 'e2e-fake-token');
+      window.localStorage.setItem('kikae.auth.userId', '1');
+    });
     await page.goto('/store/store-1?tab=runway');
 
     await expect(page.getByRole('tab', { name: 'Runway' })).toBeVisible();

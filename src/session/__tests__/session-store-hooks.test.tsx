@@ -23,6 +23,14 @@ jest.mock('../token-storage', () => ({
   },
 }));
 
+jest.mock('../guest-storage', () => ({
+  guestStorage: {
+    get: jest.fn().mockResolvedValue(false),
+    set: jest.fn(),
+    remove: jest.fn(),
+  },
+}));
+
 function Harness() {
   const status = useSessionStatus();
   const guest = useIsGuest();

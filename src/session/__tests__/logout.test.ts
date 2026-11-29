@@ -23,6 +23,7 @@ import { logout } from '../logout';
 import {
   getSessionStatus,
   getUserId,
+  isGuest,
   persistSession,
   setGuest,
 } from '../session-store';
@@ -36,6 +37,14 @@ jest.mock('../token-storage', () => ({
     getUserId: jest.fn(),
     setUserId: jest.fn(),
     removeUserId: jest.fn(),
+  },
+}));
+
+jest.mock('../guest-storage', () => ({
+  guestStorage: {
+    get: jest.fn().mockResolvedValue(false),
+    set: jest.fn(),
+    remove: jest.fn(),
   },
 }));
 
@@ -112,5 +121,14 @@ describe('logout', () => {
 
     expect(getUserId()).toBe(2);
     expect(queryClient.getQueryData(queryKeys.currentUser)).toBeUndefined();
+  });
+
+  it('marks the user as a guest so the signed-out Profile stays reachable', async () => {
+    await persistSession({ token: 't', userId: 42 });
+    const queryClient = new QueryClient();
+
+    await logout(queryClient);
+
+    expect(isGuest()).toBe(true);
   });
 });

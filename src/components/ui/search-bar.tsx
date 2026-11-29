@@ -47,7 +47,13 @@ export function SearchBar({
     callbackRef.current = onDebouncedChange;
   }, [onDebouncedChange]);
 
+  // Skip the initial value so mounting never fires a spurious "change".
+  const firstRender = useRef(true);
   useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
     const timer = setTimeout(
       () => callbackRef.current(value),
       SEARCH_DEBOUNCE_MS,
@@ -71,7 +77,12 @@ export function SearchBar({
         placeholder={placeholder}
         boxed
         leading={
-          <Icon name="search-outline" size={20} color="icon-muted" aria-hidden />
+          <Icon
+            name="search-outline"
+            size={20}
+            color="icon-muted"
+            aria-hidden
+          />
         }
         trailing={
           value.length > 0 ? (

@@ -13,11 +13,6 @@ import { roles } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync();
 
-// Resolve deep links (e.g. "/") to the main tab group's initial route.
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
-
 export default function RootLayout() {
   const canvas = roles[useScheme()].canvas;
   const status = useSessionStatus();

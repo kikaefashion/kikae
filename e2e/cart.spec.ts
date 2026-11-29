@@ -61,7 +61,12 @@ test.describe('cart', () => {
     await page.getByRole('button', { name: 'View cart' }).click();
 
     await expect(page).toHaveURL(/\/cart/);
-    await expect(page.getByText('Ankara dress').first()).toBeVisible();
+    // The product-detail screen stays mounted (hidden) in the navigation
+    // stack, so its `<h1>Ankara dress</h1>` would win `getByText(...).first()`.
+    // Assert on the cart line's unique remove button instead.
+    await expect(
+      page.getByRole('button', { name: 'Remove Ankara dress' }),
+    ).toBeVisible();
     await expect(page.getByText('Estimated')).toBeVisible();
   });
 

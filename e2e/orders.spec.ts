@@ -23,7 +23,7 @@ test.describe('orders', () => {
     await page.getByRole('button', { name: 'Order 426' }).click();
     await expect(page).toHaveURL(/\/orders\/426/);
     await expect(
-      page.getByText('Black Printed Tribal Pattern Hoodie'),
+      page.getByText('Black Printed Tribal Pattern Hoodie').last(),
     ).toBeVisible();
     await expect(page.getByText('Order total')).toBeVisible();
   });
