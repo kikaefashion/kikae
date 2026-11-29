@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 import { fireEvent, render, screen, waitFor } from '@/test-utils/render';
 
 import { markOnboardingSeen } from '../onboarding-store';

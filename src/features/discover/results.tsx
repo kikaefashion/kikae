@@ -81,10 +81,9 @@ export function ResultsGrid({
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  const products = data?.products ?? [];
   const filtered = useMemo(
-    () => filterByDrilldown(products, params.sub, params.type),
-    [products, params.sub, params.type],
+    () => filterByDrilldown(data?.products ?? [], params.sub, params.type),
+    [data?.products, params.sub, params.type],
   );
   // DECISION: the browse grid excludes makeup services; search keeps them.
   const withoutMakeup = useMemo(

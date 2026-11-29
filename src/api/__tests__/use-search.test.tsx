@@ -29,18 +29,24 @@ describe('useSearch', () => {
     const listener = ({ request }: { request: Request }) =>
       requested.push(request.url);
     server.events.on('request:start', listener);
-    server.use(http.post(`${API_URL}/searchProducts`, () => envelope(searchData)));
+    server.use(
+      http.post(`${API_URL}/searchProducts`, () => envelope(searchData)),
+    );
 
     const { result } = await renderHook(() => useSearch({ q: 'a' }));
     await waitFor(() => expect(result.current.fetchStatus).toBe('idle'));
     expect(result.current.data).toBeUndefined();
-    expect(requested.filter((url) => url.includes('/searchProducts'))).toHaveLength(0);
+    expect(
+      requested.filter((url) => url.includes('/searchProducts')),
+    ).toHaveLength(0);
 
     server.events.removeListener('request:start', listener);
   });
 
   it('fetches once the query reaches 2 characters', async () => {
-    server.use(http.post(`${API_URL}/searchProducts`, () => envelope(searchData)));
+    server.use(
+      http.post(`${API_URL}/searchProducts`, () => envelope(searchData)),
+    );
     const { result } = await renderHook(() => useSearch({ q: 'ho' }));
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.products[0].name).toBe(
@@ -49,10 +55,12 @@ describe('useSearch', () => {
   });
 
   it('fetches for a category without a query', async () => {
-    server.use(http.post(`${API_URL}/searchProducts`, () => envelope(searchData)));
+    server.use(
+      http.post(`${API_URL}/searchProducts`, () => envelope(searchData)),
+    );
     const { result } = await renderHook(() => useSearch({ category: '1' }));
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data?.products).toHaveLength(2);
+    expect(result.current.data?.products).toHaveLength(3);
   });
 
   it('a stale response never overwrites a newer one', async () => {

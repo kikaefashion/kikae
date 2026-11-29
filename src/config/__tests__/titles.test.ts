@@ -45,6 +45,10 @@ describe('document titles', () => {
       terms: 'Terms',
       privacy: 'Privacy policy',
       designSystem: 'Design system',
+      account: 'Account',
+      addresses: 'Addresses',
+      wishlist: 'Wishlist',
+      deleteAccount: 'Delete account',
     });
   });
 });
