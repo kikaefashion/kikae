@@ -29,5 +29,6 @@ export const LOGIN_MESSAGES = {
   unverified: 'Please verify your email address before logging in.',
   generic: 'Something went wrong. Please try again.',
   offline: "You're offline — check your connection",
+  timeout: 'The server took too long to respond. Please try again.',
   profileLoadFailed: "Couldn't load your profile.",
 } as const;

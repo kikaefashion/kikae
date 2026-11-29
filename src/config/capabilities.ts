@@ -16,6 +16,18 @@ export interface Capabilities {
   hasConversationList: boolean;
   /** Google sign-in (F1b) — wired in a later task. */
   googleSignIn: boolean;
+  /** Add to cart + cart screen — flipped on by the cart slice. */
+  cartEnabled: boolean;
+  /** Custom-size order entry — deferred (F13). */
+  customSizeEnabled: boolean;
+  /** Custom orders list/detail entry — deferred (F13); hidden behind this flag. */
+  customOrdersEnabled: boolean;
+  /** Storefront Runway tab — deferred until the Runway feature (F5) exists. */
+  storeRunwayEnabled: boolean;
+  /** Storefront owner-only vendor tabs (Dashboard, Orders, Banks) — vendor track. */
+  vendorToolsEnabled: boolean;
+  /** Wishlist screen + Profile "Wishlist" row — needs liked_by_me + a liked-products endpoint. */
+  wishlistEnabled: boolean;
 }
 
 export const capabilities: Capabilities = {
@@ -24,4 +36,10 @@ export const capabilities: Capabilities = {
   canResizeImages: false,
   hasConversationList: false,
   googleSignIn: false,
+  cartEnabled: true,
+  customSizeEnabled: false,
+  customOrdersEnabled: false,
+  storeRunwayEnabled: true,
+  vendorToolsEnabled: false,
+  wishlistEnabled: false,
 };

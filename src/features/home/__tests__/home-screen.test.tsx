@@ -177,6 +177,13 @@ describe('HomeScreen', () => {
     expect(screen.queryByRole('link', { name: 'Beauty' })).toBeNull();
   });
 
+  it('excludes makeup services from the home feed', async () => {
+    await render(<HomeScreen />);
+    await screen.findAllByText('Ankara dress');
+
+    expect(screen.queryByText('Glam bridal makeup')).toBeNull();
+  });
+
   it('navigates a chip tap to Discover with the category id', async () => {
     await render(<HomeScreen />);
     await screen.findAllByText('Ankara dress');

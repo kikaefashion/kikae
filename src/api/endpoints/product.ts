@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { request } from '../client';
 import { ApiError } from '../errors';
-import { bool, id, money } from '../helpers';
+import { bool, id, money, units } from '../helpers';
 
 /**
  * `GET /getProduct/{id}` (public) — returns `{ status, message, data }` with the
@@ -31,12 +31,12 @@ export const ProductDetailSchema = z.object({
   price: money,
   old_price: money.nullable(),
   status: z.string(),
-  units: z.coerce.number().int().nonnegative(),
+  units,
   thrift: bool.nullable(),
   description: z.string().nullable().optional().default(''),
   media: list(z.object({ url: z.string().nullable() })),
-  sizes: list(z.object({ size: z.string() })),
-  colours: list(z.object({ name: z.string() })),
+  sizes: list(z.object({ id, size: z.string() })),
+  colours: list(z.object({ id, name: z.string() })),
   ratings: list(z.object({ rating: z.coerce.number() })),
   store: z
     .object({ id, name: z.string(), logo: z.string().nullable() })

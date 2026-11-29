@@ -59,7 +59,7 @@ describe('TopBar', () => {
   it('navigates Search to the Discover tab', async () => {
     await render(<TopBar />);
     await fireEvent.press(screen.getByRole('button', { name: 'Search' }));
-    expect(mockPush).toHaveBeenCalledWith('/discover');
+    expect(mockPush).toHaveBeenCalledWith('/discover?focus=1');
   });
 
   it('routes signed-in users straight to a protected route', async () => {

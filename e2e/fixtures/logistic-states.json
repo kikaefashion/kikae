@@ -1,0 +1,7 @@
+{
+  "message": "States fetched successfully!",
+  "states": [
+    { "id": 25, "name": "Lagos" },
+    { "id": 12, "name": "Edo" }
+  ]
+}

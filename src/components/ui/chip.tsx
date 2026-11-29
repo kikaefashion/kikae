@@ -23,6 +23,8 @@ export interface ChipProps {
   onPress?: () => void;
   /** Optional leading icon. */
   icon?: IconName;
+  /** Explicit accessible name (overrides the label-derived name). */
+  accessibilityLabel?: string;
 }
 
 /**
@@ -37,6 +39,7 @@ export function Chip({
   disabled = false,
   onPress,
   icon,
+  accessibilityLabel,
 }: ChipProps) {
   // React Native has no `aria-pressed`; a filter toggle announces its on/off
   // state via `selected` (the native equivalent), as does a tab.
@@ -49,6 +52,7 @@ export function Chip({
     <Pressable
       accessibilityRole={accessibilityRoleByRole[role]}
       accessibilityState={accessibilityState}
+      accessibilityLabel={accessibilityLabel}
       disabled={disabled}
       onPress={onPress}
       className={clsx(

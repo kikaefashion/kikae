@@ -1,18 +1,26 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useState } from 'react';
+import { Link, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+} from 'react-native';
 import { z } from 'zod';
 
 import { fetchCurrentUser } from '@/api/endpoints/current-user';
 import { login } from '@/api/endpoints/login';
 import { LOGIN_MESSAGES } from '@/api/login-errors';
 import { Button } from '@/components/ui/button';
+import { TOUCH_TARGET } from '@/components/ui/constants';
 import { IconButton } from '@/components/ui/icon-button';
 import { InlineBanner } from '@/components/ui/inline-banner';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
+import { hasSeenOnboarding } from '@/features/onboarding/onboarding-store';
 import {
   persistSession,
   setGuest,
@@ -20,6 +28,13 @@ import {
 } from '@/session/session-store';
 
 import { sanitizeRedirectTo } from './redirect-to';
+import { routes } from './routes';
+import {
+  clearPendingLoginBanner,
+  clearPendingLoginEmail,
+  getPendingLoginBanner,
+  getPendingLoginEmail,
+} from './verification-flow';
 
 const loginSchema = z.object({
   email: z
@@ -38,6 +53,7 @@ export function LoginScreen() {
   const redirectTo = sanitizeRedirectTo(
     typeof params.redirectTo === 'string' ? params.redirectTo : undefined,
   );
+  const initialEmail = getPendingLoginEmail() ?? '';
 
   const {
     register,
@@ -49,18 +65,30 @@ export function LoginScreen() {
     resolver: zodResolver(loginSchema),
     mode: 'onSubmit',
     reValidateMode: 'onSubmit',
-    defaultValues: { email: '', password: '' },
+    defaultValues: { email: initialEmail, password: '' },
   });
 
   const [formError, setFormError] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
   const [userFetchFailed, setUserFetchFailed] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [emailValue, setEmailValue] = useState(initialEmail);
+  const [loginBanner] = useState<string | null>(() => getPendingLoginBanner());
+
+  useEffect(() => {
+    clearPendingLoginEmail();
+    clearPendingLoginBanner();
+  }, []);
 
   const loadUser = async () => {
     try {
       const user = await fetchCurrentUser();
       setSessionUserId(user.id);
+      if (!redirectTo && !hasSeenOnboarding()) {
+        router.replace('/onboarding' as Href);
+        return;
+      }
       router.replace((redirectTo ?? '/') as Href);
     } catch {
       setUserFetchFailed(true);
@@ -70,6 +98,7 @@ export function LoginScreen() {
   const onSubmit = async (values: LoginFormValues) => {
     setFormError(null);
     setOffline(false);
+    setTimedOut(false);
     setUserFetchFailed(false);
 
     const result = await login(values.email, values.password);
@@ -82,10 +111,13 @@ export function LoginScreen() {
         setFormError(LOGIN_MESSAGES.invalid);
         break;
       case 'unverified':
-        setFormError(LOGIN_MESSAGES.unverified);
+        routes.verifyEmail(values.email);
         break;
       case 'network':
         setOffline(true);
+        break;
+      case 'timeout':
+        setTimedOut(true);
         break;
       case 'unknown':
         setFormError(LOGIN_MESSAGES.generic);
@@ -123,10 +155,25 @@ export function LoginScreen() {
         </View>
 
         <View className="gap-16" style={{ width: '100%', maxWidth: 480 }}>
+          {loginBanner ? (
+            <InlineBanner status="info" label={loginBanner} />
+          ) : null}
+
           {offline ? (
             <InlineBanner
               status="offline"
               label={LOGIN_MESSAGES.offline}
+              actionLabel="Retry"
+              onActionPress={() => {
+                void submit();
+              }}
+            />
+          ) : null}
+
+          {timedOut ? (
+            <InlineBanner
+              status="error"
+              label={LOGIN_MESSAGES.timeout}
               actionLabel="Retry"
               onActionPress={() => {
                 void submit();
@@ -157,8 +204,12 @@ export function LoginScreen() {
             onSubmitEditing={() => setFocus('password')}
             error={errors.email?.message}
             editable={!isSubmitting}
+            value={emailValue}
             {...register('email')}
-            onChangeText={(text) => setValue('email', text)}
+            onChangeText={(text) => {
+              setEmailValue(text);
+              setValue('email', text);
+            }}
           />
 
           <Input
@@ -182,6 +233,25 @@ export function LoginScreen() {
               />
             }
           />
+
+          <View className="items-end">
+            <Link href="/forgot-password" asChild>
+              <Pressable
+                accessibilityRole="link"
+                className="items-center justify-center"
+                style={{ minHeight: TOUCH_TARGET }}
+              >
+                <Text
+                  variant="callout"
+                  color="fg"
+                  weight="medium"
+                  className="underline"
+                >
+                  Forgot password?
+                </Text>
+              </Pressable>
+            </Link>
+          </View>
 
           {formError ? (
             <Text
@@ -213,6 +283,23 @@ export function LoginScreen() {
           >
             Continue as guest
           </Button>
+
+          <Link href="/register" asChild>
+            <Pressable
+              accessibilityRole="link"
+              className="items-center justify-center"
+              style={{ minHeight: TOUCH_TARGET }}
+            >
+              <Text
+                variant="callout"
+                color="fg"
+                weight="medium"
+                className="underline"
+              >
+                New here? Create account
+              </Text>
+            </Pressable>
+          </Link>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

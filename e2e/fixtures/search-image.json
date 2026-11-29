@@ -1,0 +1,15 @@
+{
+  "success": true,
+  "products": [
+    {
+      "id": 243,
+      "name": "Black Printed Tribal Pattern Hoodie",
+      "price": 20000,
+      "old_price": 27000,
+      "units": 5,
+      "thrift": false,
+      "media": [{ "url": "profile-pic/Qu1w5.webp" }]
+    }
+  ],
+  "message": "Products found."
+}

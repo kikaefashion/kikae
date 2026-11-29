@@ -1,4 +1,7 @@
-import { normalizeNigerianPhone } from '../phone';
+import {
+  normalizeNigerianPhone,
+  normalizeNigerianPhoneForSubmit,
+} from '../phone';
 
 describe('normalizeNigerianPhone', () => {
   it('accepts +234 international format', () => {
@@ -27,5 +30,34 @@ describe('normalizeNigerianPhone', () => {
     expect(normalizeNigerianPhone('123')).toBeNull();
     expect(normalizeNigerianPhone('')).toBeNull();
     expect(normalizeNigerianPhone('09038692680123')).toBeNull();
+  });
+});
+
+describe('normalizeNigerianPhoneForSubmit', () => {
+  it('formats to the backend 234,XXXXXXXXXX wire format', () => {
+    expect(normalizeNigerianPhoneForSubmit('09038692680')).toBe(
+      '234,9038692680',
+    );
+    expect(normalizeNigerianPhoneForSubmit('+2349038692680')).toBe(
+      '234,9038692680',
+    );
+    expect(normalizeNigerianPhoneForSubmit('2349038692680')).toBe(
+      '234,9038692680',
+    );
+  });
+
+  it('strips spaces and dashes', () => {
+    expect(normalizeNigerianPhoneForSubmit('0903-869-2680')).toBe(
+      '234,9038692680',
+    );
+    expect(normalizeNigerianPhoneForSubmit('0903 869 2680')).toBe(
+      '234,9038692680',
+    );
+  });
+
+  it('returns null for invalid lengths', () => {
+    expect(normalizeNigerianPhoneForSubmit('123')).toBeNull();
+    expect(normalizeNigerianPhoneForSubmit('')).toBeNull();
+    expect(normalizeNigerianPhoneForSubmit('09038692680123')).toBeNull();
   });
 });

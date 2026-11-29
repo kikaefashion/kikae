@@ -18,6 +18,19 @@ describe('routing structure', () => {
     }
   });
 
+  it('keeps auth screens inside the guarded (auth) group', () => {
+    const authRoutes = [
+      'login',
+      'register',
+      'verify-email',
+      'forgot-password',
+      'reset-password',
+    ];
+    for (const route of authRoutes) {
+      expect(existsSync(join(APP, '(auth)', `${route}.tsx`))).toBe(true);
+    }
+  });
+
   it('keeps cart and notifications as standalone routes', () => {
     expect(existsSync(join(APP, 'cart.tsx'))).toBe(true);
     expect(existsSync(join(APP, 'notifications.tsx'))).toBe(true);

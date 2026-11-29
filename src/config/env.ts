@@ -10,10 +10,27 @@ const httpUrl = z
     },
   );
 
+/**
+ * Optional public web/app origin used to build share links. Empty or invalid
+ * values resolve to `undefined`; callers apply the `https://www.kikae.com.ng`
+ * fallback (see `features/runway/share-link.ts`).
+ */
+const optionalHttpsUrl = z.preprocess(
+  (value) => (value === '' || value === null ? undefined : value),
+  z
+    .string()
+    .url()
+    .refine((value) => value.startsWith('https://'), {
+      message: 'must be an https URL',
+    })
+    .optional(),
+);
+
 const EnvSchema = z.object({
   authBaseUrl: httpUrl,
   apiBaseUrl: httpUrl,
   mediaUrlPrefix: httpUrl,
+  appUrl: optionalHttpsUrl,
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -22,6 +39,7 @@ export interface EnvInput {
   authBaseUrl: string | undefined;
   apiBaseUrl: string | undefined;
   mediaUrlPrefix: string | undefined;
+  appUrl?: string | undefined;
 }
 
 /** Validates `EXPO_PUBLIC_*` values and throws a clear, actionable error on failure. */
@@ -31,9 +49,8 @@ export function parseEnv(input: EnvInput): Env {
     return result.data;
   }
 
-  const missing = Object.entries(input)
-    .filter(([, value]) => !value)
-    .map(([key]) => key);
+  const requiredKeys = ['authBaseUrl', 'apiBaseUrl', 'mediaUrlPrefix'] as const;
+  const missing = requiredKeys.filter((key) => !input[key]);
 
   const details = result.error.issues
     .map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`)
@@ -49,4 +66,5 @@ export const env: Env = parseEnv({
   authBaseUrl: process.env.EXPO_PUBLIC_AUTH_URL,
   apiBaseUrl: process.env.EXPO_PUBLIC_API_URL,
   mediaUrlPrefix: process.env.EXPO_PUBLIC_MEDIA_URL_PREFIX,
+  appUrl: process.env.EXPO_PUBLIC_APP_URL,
 });

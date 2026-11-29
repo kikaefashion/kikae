@@ -1,0 +1,18 @@
+{
+  "product_total": 12000,
+  "total_weight_in_kg": 23,
+  "logistic_base_fee": 2000,
+  "extra_pickup_fee": 500,
+  "extra_weight_fee": 100,
+  "logistic_charge": 2600,
+  "initial_total": 14600,
+  "discount": 600,
+  "final_total": 14000,
+  "coupon_message": "Coupon applied! You saved ₦600",
+  "summary": {
+    "unique_vendor_locations": 2,
+    "extra_pickup_increment_per_vendor": 500,
+    "extra_weight_fee_per_kg": 100,
+    "extra_kg_charged": 3
+  }
+}

@@ -1,12 +1,5 @@
-import { DocumentTitle } from '@/components/document-title';
-import { ComingSoonScreen } from '@/components/navigation/screen-layout';
-import { PAGE_TITLES } from '@/config/titles';
+import { DiscoverScreen } from '@/features/discover/discover-screen';
 
-export default function DiscoverScreen() {
-  return (
-    <>
-      <DocumentTitle title={PAGE_TITLES.discover} />
-      <ComingSoonScreen title={PAGE_TITLES.discover} />
-    </>
-  );
+export default function DiscoverRoute() {
+  return <DiscoverScreen />;
 }

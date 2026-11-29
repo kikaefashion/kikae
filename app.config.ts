@@ -89,6 +89,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           imageWidth: 76,
         },
       ],
+      [
+        'expo-image-picker',
+        {
+          photosPermission: 'Kikae uses your photos to find similar products.',
+          cameraPermission:
+            'Kikae uses your camera to take a photo to search with.',
+        },
+      ],
     ],
     experiments: {
       typedRoutes: true,

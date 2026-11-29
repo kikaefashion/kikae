@@ -57,14 +57,12 @@ test.describe('login flow', () => {
     await expect(loginButton(page)).toBeVisible();
   });
 
-  test('unverified account shows the inline message', async ({ page }) => {
+  test('unverified account routes to verify-email', async ({ page }) => {
     await openLogin(page, 'unverified');
     await fillAndSubmit(page);
 
-    await expect(
-      page.getByText('Please verify your email address before logging in.'),
-    ).toBeVisible();
-    await expect(loginButton(page)).toBeVisible();
+    await expect(page).toHaveURL(/\/verify-email/);
+    await expect(page.getByText('Verify your email')).toBeVisible();
   });
 
   test('offline shows the banner and keeps typed values', async ({
@@ -130,7 +128,7 @@ test.describe('login flow', () => {
     await expect(page).toHaveURL('/');
   });
 
-  test('keyboard: Tab order follows Email → Password → toggle → Login → guest', async ({
+  test('keyboard: Tab order follows Email → Password → toggle → forgot → Login → guest', async ({
     page,
   }) => {
     await openLogin(page, 'success');
@@ -141,6 +139,10 @@ test.describe('login flow', () => {
     await page.keyboard.press('Tab');
     await expect(
       page.getByRole('button', { name: 'Show password', exact: true }),
+    ).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(
+      page.getByRole('link', { name: 'Forgot password?' }),
     ).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(loginButton(page)).toBeFocused();

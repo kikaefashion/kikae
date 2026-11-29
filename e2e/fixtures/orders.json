@@ -1,0 +1,52 @@
+{
+  "status": true,
+  "message": "Successfully retrieved orders.",
+  "data": [
+    {
+      "id": 426,
+      "status": "order_placed",
+      "settled": 0,
+      "created_at": "2026-11-21T11:30:19.000000Z",
+      "updated_at": "2026-11-21T11:30:19.000000Z",
+      "product_id": 243,
+      "units": 2,
+      "name": "Black Printed Tribal Pattern Hoodie",
+      "price": 20000,
+      "note": null,
+      "size": null,
+      "colour": null,
+      "logistic_id": null,
+      "area_id": null,
+      "transaction_id": 374,
+      "delivery_address": null,
+      "city": "Ugbowo",
+      "state": "Edo",
+      "transportation_fee": "0.00",
+      "vendor_fee": "3200.00",
+      "product": {
+        "id": 243,
+        "name": "Black Printed Tribal Pattern Hoodie",
+        "price": 20000,
+        "media": [
+          {
+            "url": "profile-pic/Qu1w5Xuns3CIKRbndy8siEPAVw8w5ZudngJ9WIPc.webp"
+          }
+        ]
+      },
+      "sizes": [],
+      "color": [],
+      "logistic": [],
+      "address": { "id": 1 },
+      "transaction": {
+        "id": 374,
+        "tx_ref": "TX-6OUE7CLVRMGY",
+        "transaction_id": "6785743953",
+        "status": "success",
+        "amount_paid": "42000.00",
+        "order_total": "40000.00",
+        "logistic_fee": "2000.00",
+        "settled": 0
+      }
+    }
+  ]
+}

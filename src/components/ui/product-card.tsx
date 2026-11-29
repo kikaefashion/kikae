@@ -37,6 +37,8 @@ export interface ProductCardProps {
   onLikePress?: () => void;
   /** Fixed card width for horizontal rails. */
   width?: number;
+  /** Hide the wishlist heart (e.g. storefront products, which aren't wishlistable). */
+  hideLike?: boolean;
 }
 
 function OverlayLabel({ children }: { children: ReactNode }) {
@@ -73,6 +75,7 @@ export function ProductCard({
   saving = false,
   onLikePress,
   width,
+  hideLike = false,
 }: ProductCardProps) {
   const soldOut = product.units === 0;
   const free = product.price === 0;
@@ -144,12 +147,14 @@ export function ProductCard({
             </Text>
           ) : null}
         </View>
-        <IconButton
-          icon={liked ? 'heart' : 'heart-outline'}
-          label={liked ? 'Saved' : 'Add to wishlist'}
-          disabled={liked || saving}
-          onPress={onLikePress}
-        />
+        {hideLike ? null : (
+          <IconButton
+            icon={liked ? 'heart' : 'heart-outline'}
+            label={liked ? 'Saved' : 'Add to wishlist'}
+            disabled={liked || saving}
+            onPress={onLikePress}
+          />
+        )}
       </View>
 
       {rating != null ? (
